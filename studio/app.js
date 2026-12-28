@@ -1,4 +1,5 @@
 'use strict';
+const sharing=location.hash.startsWith('#report=');
 const $=id=>document.getElementById(id), repo='coeroathere/coeroathere.github.io', branch='master', base='studio/data/', view=new URLSearchParams(location.search).has('view'), previewMode=new URLSearchParams(location.search).has('preview');
 const KEYS=['project','name','desc','start','end','url','price'], STORAGE='studio-v2-project';
 let state={schema:2,period:'2026-12',works:[],materials:[],coverage:[]}, idx=-1, pic='', sha=null, token='', ownerPass='', sharePass='', action='save', preview=false, dirty=false;
@@ -41,7 +42,20 @@ function updateTotal(){
 }
 function dates(w){return [['Начало',w.start||w.startDay],['Сдача',w.end||w.endDay]].filter(x=>x[1]).map(([k,v])=>k+' · '+date(v)).join('<br>')}
 function selected(){return state.works.filter(w=>w.on)}
-function render(){const edit=!view&&!preview;$('heading').textContent=edit?'Учёт работ':'Выполненные работы';$('mode').textContent=edit?'Редактор':'Просмотр отчёта';$('controls').hidden=!edit;$('inbox').hidden=!edit;$('setup').hidden=!edit||!!state.works.length;$('month').value=state.period;$('periodLabel').textContent=new Date(state.period+'-01T12:00:00').toLocaleString('ru-RU',{year:'numeric',month:'long'});$('cards').innerHTML=state.works.map((w,i)=>{if(!edit&&!w.on)return '';return '<article class="'+(!w.on?'unselected':'')+'"><figure>'+(image(w.pic)||'<span>Превью пока нет</span>')+'</figure><div><small>'+escapeHtml(w.project)+'</small><h2>'+escapeHtml(w.name)+'</h2><p>'+escapeHtml(w.desc)+'</p><div class="date">'+dates(w)+'</div>'+(safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">Открыть материал ↗</a> ':'')+(edit?'<button data-edit="'+i+'">Изменить</button>':'')+'</div><div>'+(edit?'<label>Цена, ₽<input data-price="'+i+'" type="number" step="1" min="0" value="'+escapeHtml(w.price)+'" placeholder="—"></label><label><input type="checkbox" data-on="'+i+'" '+(w.on?'checked':'')+'> В отчёт</label>':'<strong>'+((w.price===''||w.price==null)?'':money(w.price))+'</strong>')+'</div></article>'}).join('');updateTotal();renderMaterials()}
+function gallery(w,i){
+ const a=state.period==='2026-12'&&frames[w.id]?.length?frames[w.id]:[w.pic];
+ return '<div class="gallery">'+a.map((p,j)=>'<figure data-open="'+i+'">'+(image(p)||'<span>Нет кадра</span>')+'</figure>').join('')+'</div>'
+}
+document.addEventListener('click',e=>{
+ if(!e.target.matches('.gallery img'))return;
+ const box=document.createElement('dialog');box.className='zoom';
+ const a=Array.from(e.target.closest('.gallery').querySelectorAll('img'));let i=a.indexOf(e.target);
+ box.innerHTML='<img><div><button>←</button><button>Закрыть</button><button>→</button></div>';
+ const show=n=>{i=(n+a.length)%a.length;box.querySelector('img').src=a[i].src};
+ const btn=box.querySelectorAll('button');btn[0].onclick=()=>show(i-1);btn[1].onclick=()=>box.close();btn[2].onclick=()=>show(i+1);box.onkeydown=k=>{if(k.key==='ArrowRight')show(i+1);if(k.key==='ArrowLeft')show(i-1)};
+ box.onclose=()=>box.remove();document.body.append(box);show(i);box.showModal();
+});
+function render(){const edit=!view&&!preview;$('heading').textContent=edit?'Учёт работ':'Выполненные работы';$('mode').textContent=edit?'Редактор':'Просмотр отчёта';$('controls').hidden=!edit;$('inbox').hidden=!edit;$('setup').hidden=!edit||!!state.works.length;$('month').value=state.period;$('periodLabel').textContent=new Date(state.period+'-01T12:00:00').toLocaleString('ru-RU',{year:'numeric',month:'long'});$('cards').innerHTML=state.works.map((w,i)=>{if(!edit&&!w.on)return '';return '<article class="'+(!w.on?'unselected':'')+'">'+gallery(w,i)+'<div><small>'+escapeHtml(w.project)+'</small><h2>'+escapeHtml(w.name)+'</h2><p>'+escapeHtml(w.desc)+'</p><div class="date">'+dates(w)+'</div>'+(safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">Открыть материал ↗</a> ':'')+(edit?'<button data-edit="'+i+'">Изменить</button>':'')+'</div><div>'+(edit?'<label>Цена, ₽<input data-price="'+i+'" type="number" step="1" min="0" value="'+escapeHtml(w.price)+'" placeholder="—"></label><label><input type="checkbox" data-on="'+i+'" '+(w.on?'checked':'')+'> В отчёт</label>':'<strong>'+((w.price===''||w.price==null)?'':money(w.price))+'</strong>')+'</div></article>'}).join('');updateTotal();renderMaterials()}
 function renderMaterials(){let q=$('search').value.toLowerCase();$('materialList').innerHTML='<p>'+escapeHtml(state.coverage.join('\n'))+'</p>'+state.materials.map((m,i)=>{if(!JSON.stringify([m.chat,m.file,m.date,m.url,m.context]).toLowerCase().includes(q))return '';return '<section class="material">'+image(m.thumb)+'<p>'+escapeHtml([m.chat,m.date,m.out?'Моя отправка':'Входящее',m.file].filter(Boolean).join(' · '))+'</p><small>'+escapeHtml((m.context||[]).join('\n'))+'</small><p>'+(safe(m.url)?'<a href="'+safe(m.url)+'" target="_blank" rel="noreferrer">Диск</a> ':'')+'<button data-attach="'+i+'">Привязать к работе</button></p></section>'}).join('')}
 function edit(i,m){idx=i;const w=state.works[i]||{on:true,price:''};for(let k of KEYS)$(k).value=w[k]??'';$('included').checked=!!w.on;pic=w.pic||'';$('image').value='';if(m){if(m.url)$('url').value=m.url;if(m.thumb)pic=m.thumb;if(m.end)$('end').value=m.end;if(m.start)$('start').value=m.start;if(i<0){$('project').value=m.chat;$('name').value=m.file||'Новая работа'}}$('dialog').showModal()}
 $('cards').onclick=e=>{if(e.target.dataset.edit!=null)edit(+e.target.dataset.edit)};
@@ -68,7 +82,7 @@ $('cloud').onclick=()=>showSync('save');$('load').onclick=()=>showSync('load');$
 $('syncForm').onsubmit=async e=>{e.preventDefault();let b=$('syncAction');b.disabled=true;try{token=$('token').value;ownerPass=$('ownerPass').value;sharePass=$('sharePass').value;if(action==='load'){let r=await readRemote(state.period);let d=await open(r.data.editor,ownerPass);state=normalize(d.project);sharePass=d.sharePass;sha=r.sha;local();localStorage.setItem(STORAGE+'-sha-'+state.period,sha);dirty=false;render();status('Загружено с GitHub')}else{let existing=await api(state.period);if(existing.ok){let v=await existing.json();if(v.sha!==sha)throw Error('На GitHub уже есть другая версия. Сначала загрузи её, чтобы не потерять изменения.')}else if(existing.status!==404)throw Error('GitHub · '+existing.status);else if(sha)throw Error('Файл на GitHub был удалён');let a=selected();if(!a.length)throw Error('Выбери хотя бы одну работу');let report={schema:2,period:state.period,works:a.map(w=>Object.fromEntries(['project','name','desc','start','end','startDay','endDay','url','pic','price','on'].map(k=>[k,w[k]])))};let data={editor:await seal({project:{...state,materials:[],coverage:[]},sharePass},ownerPass),report:await seal(report,sharePass)},body={message:'Update encrypted work report '+state.period,branch,content:b64(enc.encode(JSON.stringify(data)))};if(sha)body.sha=sha;if(body.content.length>1250000)throw Error('Проект слишком большой для API. Удали лишние материалы из подборки или уменьши превью.');let r=await api(state.period,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('GitHub · '+r.status);sha=(await r.json()).content.sha;localStorage.setItem(STORAGE+'-sha-'+state.period,sha);dirty=false;status('Сохранено. Страница Натальи: https://coeroathere.github.io/studio/?view=1&month='+state.period);let a1=document.createElement('a');a1.href='https://coeroathere.github.io/studio/?view=1&month='+state.period;a1.target='_blank';a1.rel='noopener';a1.textContent='Открыть отчёт';$('status').append(' ',a1)}$('sync').close()}catch(e){status(e.message);alert(e.message)}finally{b.disabled=false}};
 $('unlock').onclick=async()=>{try{let r=await readRemote(state.period);state=normalize(await open(r.data.report,$('unlockPass').value));$('gate').hidden=true;render();status('')}catch{status('Отчёт не опубликован, недоступен или пароль неверный.')}};
 const sheet="*{box-sizing:border-box}[hidden]{display:none!important}body{max-width:1200px;margin:auto;padding:28px;background:#f2f1ed;color:#202522;font:15px/1.5 -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}header,.hero,nav,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #d5d7cf;padding-bottom:18px}.brand{font-weight:750;letter-spacing:1.8px}.brand span,.eyebrow,small,label{color:#69766e}.hero{padding:42px 0 24px}h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.05em;line-height:1.06;margin:0}h2{font-size:21px;margin:6px 0;letter-spacing:-.5px}.eyebrow{margin:0 0 8px}#total{font-size:29px;font-weight:700}#total small{display:block;font-size:12px;font-weight:400}button,a,input,textarea{font:inherit;border:0;border-radius:8px;padding:10px 12px;color:inherit;background:#e4e6df}button,a{cursor:pointer}button:hover,a:hover{filter:brightness(.93)}.primary{background:#1b483a;color:white}nav{justify-content:flex-start;padding:12px 0}article{display:grid;grid-template-columns:220px 1fr 140px;gap:20px;align-items:center;background:white;border-radius:16px;padding:15px;margin:10px 0}article.unselected{opacity:.64}figure{aspect-ratio:16/9;margin:0;background:#dce1d8;color:#738077;border-radius:10px;display:grid;place-items:center;overflow:hidden;text-align:center}figure img{width:100%;height:100%;object-fit:contain;background:#151c18}a{display:inline-block;text-decoration:none;background:#dce9df;color:#1b483a}p{white-space:pre-line;margin:6px 0 12px}article input[type=number]{width:100%;font-size:21px}input[type=checkbox]{accent-color:#1b483a}dialog{border:0;border-radius:18px;width:min(94%,600px);padding:24px}dialog::backdrop{background:#162b2377}dialog label{display:block;margin:8px 0}dialog input:not([type=checkbox]),textarea{display:block;width:100%;margin-top:4px}textarea{min-height:80px}.dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}details,#gate,#setup{padding:20px;background:white;border-radius:14px;margin:16px 0}summary{cursor:pointer}.material{padding:12px 0;border-bottom:1px solid #ddd}.material img{max-width:160px}#status{color:#9e4a22}#mode{font-size:12px;color:#53675d}.date{font-size:12px;margin:4px 0;color:#51665a}#search{width:100%;margin:12px 0}@media(max-width:680px){body{padding:14px}article{grid-template-columns:1fr}.dates{grid-template-columns:1fr}#total{width:100%}}\nfigure{grid-template-rows:100%;grid-template-columns:100%}article{break-inside:avoid}strong{white-space:nowrap}";
-const layout=document.createElement('style');layout.textContent='figure{grid-template-rows:100%;grid-template-columns:100%}';document.head.append(layout);
+const layout=document.createElement('style');layout.textContent='figure{grid-template-rows:100%;grid-template-columns:100%}';layout.textContent+='.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.gallery figure:first-child{grid-column:1/-1}.gallery img{cursor:zoom-in}.zoom{width:96vw;max-width:1300px;background:#10201e;text-align:center;padding:12px}.zoom img{width:100%;height:78vh;object-fit:contain}.zoom button{margin:4px;color:#10201e}@media(min-width:681px){article{grid-template-columns:minmax(250px,42%) 1fr 145px}}';document.head.append(layout);
 function makeReport(){
  preview=true;render();
  try{return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Отчёт · '+escapeHtml(state.period)+'</title><style>'+sheet+'</style><body><header class="brand">STUDIO / ОТЧЁТ</header><section class="hero"><div><p class="eyebrow">'+escapeHtml($('periodLabel').textContent)+'</p><h1>Выполненные работы</h1></div><div id="total">'+$('total').innerHTML+'</div></section><main>'+$('cards').innerHTML.replaceAll('loading="lazy"','')+'</main></body></html>'}
@@ -81,11 +95,78 @@ function saveReport(){
  const link=document.createElement('a');link.download='Report-'+state.period+'.html';
  link.href=URL.createObjectURL(new Blob([makeReport()],{type:'text/html;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
 }
-if(!view){
+if(!view&&!sharing&&!previewMode){
  const b=document.createElement('button');b.textContent='Сохранить цены';b.onclick=local;$('controls').prepend(b);
  const r=document.createElement('button');r.className='primary';r.textContent='Скачать отчёт';r.onclick=saveReport;$('preview').after(r);
  const more=document.createElement('details');more.innerHTML='<summary>Дополнительно · GitHub</summary>';$('controls').after(more);more.append($('cloud'),$('load'));
  $('setup').textContent='Импортируй проект или добавь работу.';
+}
+
+async function getSeed(period){
+ const file='tasks-'+period+'.json';
+ if(period==='2026-12')try{
+ const r=await fetch(file,{headers:{Range:'bytes=0-63919'}});
+ if(r.status===200)return normalize(await r.json());
+ if(r.headers.get('content-range')==='bytes 0-63919/40470193'){
+ const end=await fetch(file,{headers:{Range:'bytes=40361658-40470192'}});
+ if(end.headers.get('content-range')==='bytes 40361658-40470192/40470193')return normalize(JSON.parse(await r.text()+await end.text()))
+ }
+ }catch{}
+ return normalize(await (await fetch(file,{cache:'no-store'})).json())
+}
+let pristine;
+function composeURL(){
+ if(!pristine||state.period!=='2026-12')throw Error('Для этого проекта используй «Скачать отчёт».');
+ const a=selected();if(!a.length)throw Error('Выбери работы для отчёта.');
+ const data=a.map(w=>{
+ const ref=pristine.find(x=>x.id===w.id);
+ if(!ref||ref.url!==w.url)throw Error('Есть свои файлы или ссылки. Для них используй «Скачать отчёт».');
+ if(w.price!=null&&w.price!==''&&!/^\d{1,10}$/.test(String(w.price)))throw Error('Укажи цену в рублях · '+w.name+' (можно 0).');
+ let diff={};for(const k of ['name','desc','project','start','end','startDay','endDay'])if(w[k]!==ref[k])diff[k]=String(w[k]??'');
+ return [w.id,w.price==null||w.price===''?'':Number(w.price),diff]
+ });
+ const link=location.origin+location.pathname+'?v=29696a1#report='+b64(enc.encode(JSON.stringify(data))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ if(link.length>3800)throw Error('Ссылка слишком длинная. Скачай отчёт.');
+ return link
+}
+function receive(){
+ const list=JSON.parse(dec.decode(unb(location.hash.slice(8).replaceAll('-','+').replaceAll('_','/'))));
+ if(!Array.isArray(list)||!list.length||list.length>15)throw Error();
+ const used=new Set();
+ state.works=list.map(([id,n,d])=>{
+ const ref=pristine.find(x=>x.id===id);
+ if(!ref||used.has(id)||n!==''&&!Number.isSafeInteger(n)||n<0)throw Error();
+ used.add(id);const w={...ref,on:true,price:n};
+ for(const k of ['name','desc','project','start','end','startDay','endDay'])if(typeof d[k]==='string')w[k]=d[k];return w});
+ state.materials=[];state.coverage=[];preview=true;render();status('')
+}
+if(!view&&!sharing&&!previewMode){
+ const b=document.createElement('button');b.textContent='Скопировать ссылку с ценами';b.className='primary';$('controls').prepend(b);
+ b.onclick=async()=>{let url;try{url=composeURL()}catch(e){status(e.message);return}
+ try{await navigator.clipboard.writeText(url);status('Ссылка скопирована. Все, у кого она есть, увидят цены. После правок скопируй новую ссылку.')}catch{prompt('Скопируй ссылку с ценами',url)}};
+}
+const details={"dec-01":"Собрал программу для зала из клипа, тизера и четырёх дудл-лекций о городе, домах, профессиях и дорогах будущего. Между блоками поставил афишу, смонтировал музыку и титры. Два файла 2880 × 1620 — стандартный и HQ. Продолжительность 16 мин 35 с.","dec-02":"Сократил полнометражный мультфильм с 75 мин 56 с до 10 мин 06 с. Отобрал ключевые сцены и диалоги, пересобрал сюжет и подогнал стыки звука и изображения.","dec-12":"Собрал расширенную программу из материалов «Капитанов будущего». Подготовил полную версию этой подборки для показа продолжительностью 28 минут 34 секунды.","dec-13":"Из подборки исключил фрагменты сериалов и собрал отдельную короткую версию. Итоговый хронометраж — 13 минут 15 секунд.","dec-08":"Анимировал афишу и адаптировал композицию под горизонтальные и вертикальные экраны. Подготовил версии для слайдера 2816 × 576 и узкой ленты 2560 × 128.","dec-09":"Подготовил надпись «В кино в 2027» с прозрачным фоном для наложения на видео. Для круглого экрана сделал два варианта размещения титра.","dec-10":"Собрал предоставленные музыкальные треки в единую последовательность для показа. Подготовил отдельный звуковой файл продолжительностью около 32 минут 27 секунд.","dec-11":"Подготовил горизонтальную и вертикальную афиши в PNG. Отдельно сделал статичную заставку для показа перед началом фильма.","dec-03":"Сделал два варианта анимации для центрального экрана и подготовил графику для боковых экранов. Синхронизировал появление надписи «Шутка» с припевом.","dec-04":"Собрал анимированный фон для широкого сценического экрана 4992 × 1152. Зациклил 12-секундный фрагмент для непрерывного воспроизведения во время номера.","dec-05":"Подготовил два варианта для ситиборда 864 × 648 — «В любую погоду» и «Каждая деталь» — и вертикальную версию 1080 × 1920 для ситиформата. После уточнения размеров повторно адаптировал макеты.","dec-14":"Свёл звуковые дорожки радиоролика, внёс правки в микс и подготовил финальный 25-секундный WAV-файл."};
+let frames={};
+async function december(){
+ status('Загрузка работ…');
+ const [base,pics,...sets]=await Promise.all([getSeed('2026-12'),fetch('previews-2026-12.json').then(r=>r.json()),...['a','b'].map(l=>fetch('frames-'+l+'.json').then(r=>r.json()).catch(()=>({})))]);
+ frames=Object.assign({},...sets);
+ const old=sharing?null:state.works.length?state:null;
+ state=base;
+ for(let w of state.works){
+ const c=old?.works.find(x=>x.id===w.id),pair=titles[w.id];
+ const name=w.id==='dec-01'?'Программа для зала · 16 мин 35 с':w.id==='dec-02'?'Сюжетный монтаж фильма · 10 мин 06 с':pair?.[1]||w.name;
+ w.original=w.desc;w.name=name;w.desc=details[w.id]||w.desc;w.pic=pics[w.id]||w.pic;
+ }
+ groupPromo();pristine=structuredClone(state.works);
+ if(sharing){receive();return}
+ if(old){state=old;groupPromo();for(let w of state.works){
+ const x=pristine.find(z=>z.id===w.id);if(!x)continue;
+ if(titles[w.id]?.includes(w.name))w.name=x.name;
+ if(w.desc===x.original||w.id==='dec-05'&&w.desc==='Два варианта 864 × 648 и один 1080 × 1920. Повторная адаптация после уточнения размеров.')w.desc=x.desc;
+ if(!w.pic||w.pic.length>5000000)w.pic=x.pic;
+ }}
+ if(previewMode){preview=true;status('')}else status('Цены сохраняются в этом браузере');render()
 }
 async function initApp(change=false){
  if(view){let p=new URLSearchParams(location.search).get('month');if(/^\d{4}-\d{2}$/.test(p||''))state.period=p;$('gate').hidden=false;render();$('cards').innerHTML='';$('total').textContent='';return}
@@ -97,6 +178,10 @@ async function initApp(change=false){
  legacy=JSON.parse(localStorage.getItem(STORAGE));
  prices=JSON.parse(localStorage.getItem(ledger+state.period));
  }catch{}
+ if(sharing||state.period==='2026-12'){
+ if(!sharing){if(prior?.works?.length)state=normalize(prior);else if(legacy?.period===state.period&&legacy.works.length)state=normalize(legacy)}
+ try{await december();if(!sharing&&Array.isArray(prices)){restorePrices(prices);render()}return}catch(err){if(sharing){status('Не удалось открыть ссылку. Проверь, что она скопирована полностью.');return}}
+ }
  if(prior)state=normalize(prior);
  else{
  let seed=null;
