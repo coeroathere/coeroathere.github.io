@@ -6,7 +6,20 @@ const safe=u=>/^https:\/\//i.test(u||'')?escapeHtml(u):'', escapeHtml=x=>String(
 function normalize(v){if(!v||!Array.isArray(v.works)||!/^\d{4}-\d{2}$/.test(v.period))throw Error('Неверный формат проекта');return {...v,schema:2,materials:v.materials||[],coverage:v.coverage||[]}}
 
 const ledger='studio-prices-v3-', projectKey='studio-project-v3-';
+function groupPromo(){
+ if(state.period!=='2026-12')return;
+ const main=state.works.find(w=>w.id==='dec-06'),edit=state.works.find(w=>w.id==='dec-07');
+ if(!main||!edit)return;
+ state.promoBeforeMerge=[{...main},{...edit}];
+ main.name='«Консьерж» — проморолик для ЭКСПО';
+ main.desc='Вертикальная версия и правка концовки с QR-кодом. Правка запрошена 2 декабря, её сдача отдельно не подтверждена.';
+ main.pic=edit.pic||main.pic;
+ main.endDay='';main.startDay='';
+ main.on=false;main.price='';
+ state.works=state.works.filter(w=>w!==edit);
+}
 function local(){
+ groupPromo();
  dirty=true;
  let saved=false;
  try{
@@ -115,7 +128,7 @@ async function initApp(change=false){
  if(w.id==='dec-06'&&!w.desc.includes('Кадр из'))w.desc+=' Кадр из баннера для ориентира.';
  if(w.id==='dec-07'&&!w.desc.includes('Кадр до'))w.desc+=' Кадр до правки.';
  }
- }catch{render();status('Не удалось получить превью. Перезагрузи страницу или импортируй проект.');return}
+ }catch{groupPromo();render();status('Не удалось получить превью. Перезагрузи страницу или импортируй проект.');return}
 }
 if(state.works.length)local();else status('Не удалось загрузить список. Можно импортировать JSON.');
  render()
