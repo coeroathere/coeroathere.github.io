@@ -1,0 +1,6 @@
+chats.json
+tasks-*.json
+telegram-*.json
+*.session*
+*.zip
+__pycache__/
