@@ -41,12 +41,12 @@ function restorePrices(rows){
 }
 const bottomTotal=document.createElement('footer');
 bottomTotal.setAttribute('aria-live','polite');
-$('cards').after(bottomTotal);
+$('inbox').after(bottomTotal);bottomTotal.id='itogo';$('total').hidden=true;
 function updateTotal(){
  let a=selected(), missing=a.filter(w=>w.price===''||w.price==null).length;
  const n=a.reduce((s,w)=>s+Number(w.price||0),0);
  bottomTotal.innerHTML=a.length?'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:#163f34;color:white;border-radius:16px;padding:22px 24px;margin-top:18px;break-inside:avoid"><div><b style="font-size:21px">'+(missing?'Итого по указанным ценам':'Итого')+'</b><div style="color:#d2e6df">Работ в отчёте · '+a.length+(missing?' · без цены '+missing:'')+'</div></div><strong style="font-size:clamp(28px,5vw,42px);white-space:nowrap;font-variant-numeric:tabular-nums">'+(missing===a.length?'—':money(n))+'</strong></div>':'';
- $('total').innerHTML=(missing&& (view||preview)?'':money(a.reduce((s,w)=>s+Number(w.price||0),0)))+'<small>Работ · '+a.length+(!view&&!preview&&missing?' · без цены '+missing:'')+'</small>'
+
 }
 function dates(w){return [['Начало',w.start||w.startDay],['Сдача',w.end||w.endDay]].filter(x=>x[1]).map(([k,v])=>k+' · '+date(v)).join('<br>')}
 function selected(){return state.works.filter(w=>w.on)}
@@ -94,7 +94,7 @@ const sheet="*{box-sizing:border-box}[hidden]{display:none!important}body{max-wi
 const layout=document.createElement('style');layout.textContent='figure{grid-template-rows:100%;grid-template-columns:100%}';layout.textContent+='.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.gallery figure:first-child{grid-column:1/-1}.gallery img{cursor:zoom-in}.zoom{width:96vw;max-width:1300px;background:#10201e;text-align:center;padding:12px}.zoom img{width:100%;height:78vh;object-fit:contain}.zoom button{margin:4px;color:#10201e}@media(min-width:681px){article{grid-template-columns:minmax(250px,42%) 1fr 145px}}';document.head.append(layout);
 function makeReport(){
  preview=true;render();
- try{return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Отчёт · '+escapeHtml(state.period)+'</title><style>'+sheet+'</style><body><header class="brand">STUDIO / ОТЧЁТ</header><section class="hero"><div><p class="eyebrow">'+escapeHtml($('periodLabel').textContent)+'</p><h1>Выполненные работы</h1></div><div id="total">'+$('total').innerHTML+'</div></section><main>'+$('cards').innerHTML.replaceAll('loading="lazy"','')+'</main><footer>'+bottomTotal.innerHTML+'</footer></body></html>'}
+ try{return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Отчёт · '+escapeHtml(state.period)+'</title><style>'+sheet+'</style><body><header class="brand">STUDIO / ОТЧЁТ</header><section class="hero"><div><p class="eyebrow">'+escapeHtml($('periodLabel').textContent)+'</p><h1>Выполненные работы</h1></div></section><main>'+$('cards').innerHTML.replaceAll('loading="lazy"','')+'</main><footer>'+bottomTotal.innerHTML+'</footer></body></html>'}
  finally{preview=false;$('status').hidden=false;render()}
 }
 function saveReport(){
@@ -229,4 +229,4 @@ if(state.works.length)local();else status('Не удалось загрузит�
  render()
 }
 const titles={"dec-01": ["Монтаж для зала", "Монтаж для показа в зале · 19 минут"], "dec-02": ["Сокращённый монтаж", "Сокращённый монтаж · около 10 минут"], "dec-03": ["Шутка", "«Шутка» — два варианта для центрального экрана и графика для кулис"], "dec-04": ["Снег-снежок", "«Снег-снежок» — зацикленный фон для сцены · 12 секунд"], "dec-05": ["Анимационные баннеры", "Три анимационных баннера для ситиборда и ситиформата"], "dec-06": ["Вертикальная версия проморолика", "Вертикальная адаптация проморолика для ЭКСПО"], "dec-07": ["Правка длительности финального титра", "Увеличение длительности финального титра проморолика"], "dec-08": ["Графика экранов", "Анимация афиши для экранов зала, слайдера и ленты"], "dec-09": ["Типографика", "Титр «В кино в 2027» и два варианта для круглого экрана"], "dec-10": ["Звуковая секвенция", "Монтаж музыкальной подборки для показа"], "dec-11": ["Статичные заставки", "Статичные афиши в двух ориентациях и заставка к фильму"], "dec-12": ["Расширенный монтаж", "Монтаж · 28 мин 34 с"], "dec-13": ["Короткий монтаж", "Монтаж без сериального контента · 13 мин 15 с"], "dec-14": ["Радиоролик", "Сведение и правки радиоролика VB"], "dec-15": ["Прототип сайта", "Интерактивный прототип сайта «Консьерж»"]};
-initApp();
+initApp().then(()=>{if(location.hash==='#itogo')bottomTotal.scrollIntoView({block:'end'})});
