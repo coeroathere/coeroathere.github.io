@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), repo='coeroathere/coeroathere.github.io', branch='master', base='studio/data/', view=new URLSearchParams(location.search).has('view'), previewMode=new URLSearchParams(location.search).has('preview');
 const KEYS=['project','name','desc','start','end','url','price'], STORAGE='studio-v2-project';
 let state={schema:2,period:'2026-12',works:[],materials:[],coverage:[]}, idx=-1, pic='', sha=null, token='', ownerPass='', sharePass='', action='save', preview=false, dirty=false;
-const safe=u=>/^https:\/\//i.test(u||'')?escapeHtml(u):'', escapeHtml=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'), image=x=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x||'')?'<img loading="lazy" src="'+x+'">':'',money=x=>Number(x||0).toLocaleString('ru-RU')+' ₽', date=x=>x?escapeHtml(x.replace('T',' ')):'Не установлено', status=s=>$('status').textContent=s;
+const safe=u=>/^https:\/\//i.test(u||'')?escapeHtml(u):'', escapeHtml=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'), image=x=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x||'')?'<img loading="eager" src="'+x+'">':'',money=x=>Number(x||0).toLocaleString('ru-RU')+' ₽', date=x=>x?escapeHtml(x.replace('T',' ')):'Не установлено', status=s=>$('status').textContent=s;
 function normalize(v){if(!v||!Array.isArray(v.works)||!/^\d{4}-\d{2}$/.test(v.period))throw Error('Неверный формат проекта');return {...v,schema:2,materials:v.materials||[],coverage:v.coverage||[]}}
 
 const ledger='studio-prices-v3-', projectKey='studio-project-v3-';
@@ -107,9 +107,10 @@ async function initApp(change=false){
  const pics=await res.json();
  for(const w of state.works){
  if(!pics[w.id])continue;
- if(!w.pic||w.pic.length>5000000||(!prior&&!legacy))w.pic=pics[w.id];
+ if(!image(w.pic?.length>5000000?'':w.pic)||(!prior&&!legacy))w.pic=pics[w.id];
  const pair=titles[w.id];
  if(pair&&pair[0]===w.name)w.name=pair[1];
+ if(w.id==='dec-07'&&['Правка длительности финального титра','Увеличение длительности финального титра проморолика'].includes(w.name))w.name='«Консьерж» — продлить показ QR-кода в конце ролика';
  if(w.id==='dec-05'&&w.desc?.startsWith('Три формата,'))w.desc='Два варианта 864 × 648 и один 1080 × 1920.'+' Повторная адаптация после уточнения размеров.';
  if(w.id==='dec-06'&&!w.desc.includes('Кадр из'))w.desc+=' Кадр из баннера для ориентира.';
  if(w.id==='dec-07'&&!w.desc.includes('Кадр до'))w.desc+=' Кадр до правки.';
