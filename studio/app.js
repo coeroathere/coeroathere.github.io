@@ -125,7 +125,7 @@ function composeURL(){
  let diff={};for(const k of ['name','desc','project','start','end','startDay','endDay'])if(w[k]!==ref[k])diff[k]=String(w[k]??'');
  return [w.id,w.price==null||w.price===''?'':Number(w.price),diff]
  });
- const link=location.origin+location.pathname+'?v=29696a1#report='+b64(enc.encode(JSON.stringify(data))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ const link=location.origin+location.pathname+'?v=29696a1&read=1#report='+b64(enc.encode(JSON.stringify(data))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
  if(link.length>3800)throw Error('Ссылка слишком длинная. Скачай отчёт.');
  return link
 }
@@ -155,14 +155,14 @@ async function december(){
  state=base;
  for(let w of state.works){
  const c=old?.works.find(x=>x.id===w.id),pair=titles[w.id];
- const name=w.id==='dec-01'?'Программа для зала · 16 мин 35 с':w.id==='dec-02'?'Сюжетный монтаж фильма · 10 мин 06 с':pair?.[1]||w.name;
+ const name=({'dec-01':'«Капитаны будущего» — клип, тизер и четыре дудл-лекции','dec-02':'«Капитаны будущего» — сокращение полнометражного мультфильма до 10 минут','dec-12':'«Капитаны будущего» — расширенная версия мультфильма · 28 мин 34 с','dec-13':'«Капитаны будущего» — версия без сериальных эпизодов · 13 мин 15 с'})[w.id]||pair?.[1]||w.name;
  w.original=w.desc;w.name=name;w.desc=details[w.id]||w.desc;w.pic=pics[w.id]||w.pic;
  }
  groupPromo();pristine=structuredClone(state.works);
  if(sharing){receive();return}
  if(old){state=old;groupPromo();for(let w of state.works){
  const x=pristine.find(z=>z.id===w.id);if(!x)continue;
- if(titles[w.id]?.includes(w.name))w.name=x.name;
+ if(titles[w.id]?.includes(w.name)||["Программа для зала · 16 мин 35 с","Сюжетный монтаж фильма · 10 мин 06 с","Монтаж для показа в зале"].includes(w.name))w.name=x.name;
  if(w.desc===x.original||w.id==='dec-05'&&w.desc==='Два варианта 864 × 648 и один 1080 × 1920. Повторная адаптация после уточнения размеров.')w.desc=x.desc;
  if(!w.pic||w.pic.length>5000000)w.pic=x.pic;
  }}
