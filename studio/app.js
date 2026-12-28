@@ -9,15 +9,18 @@ function normalize(v){if(!v||!Array.isArray(v.works)||!/^\d{4}-\d{2}$/.test(v.pe
 const ledger='studio-prices-v3-', projectKey='studio-project-v3-';
 function groupPromo(){
  if(state.period!=='2026-12')return;
- const main=state.works.find(w=>w.id==='dec-06'),edit=state.works.find(w=>w.id==='dec-07');
- if(!main||!edit)return;
- state.promoBeforeMerge=[{...main},{...edit}];
- main.name='«Консьерж» — проморолик для ЭКСПО';
- main.desc='Вертикальная версия и правка концовки с QR-кодом. Правка запрошена 2 декабря, её сдача отдельно не подтверждена.';
- main.pic=edit.pic||main.pic;
- main.endDay='';main.startDay='';
- main.on=false;main.price='';
+ const find=id=>state.works.find(w=>w.id===id);
+ if(find('dec-08')&&!find('dec-08').url&&find('dec-01')?.url?.includes('disk.yandex.ru/'))find('dec-08').url=find('dec-01').url;
+ const main=find('dec-06'),edit=find('dec-07');
+ if(!main||main.promoSplit)return;
+ state.promoBeforeSplit={...main};
+ if(edit)state.promoBeforeMerge=[{...main},{...edit}];
+ main.name='«Консьерж» — горизонтальный проморолик для ЭКСПО · 1:04';
+ main.desc='Сдал горизонтальный ролик 4К (3840 × 2160). В ролике показаны персональное сопровождение, индивидуальный маршрут и посещение выставки. В конце — экран с QR-кодом. Просьба продлить его показ относится к этому же ролику.';
+ main.pic=frames['dec-06']?.[0]||edit?.pic||state.promoBeforeMerge?.[1]?.pic||main.pic;
+ main.endDay='2026-12-01';main.startDay='';main.promoSplit=true;
  state.works=state.works.filter(w=>w!==edit);
+ if(!find('dec-v'))state.works.splice(state.works.indexOf(main)+1,0,{id:'dec-v',project:main.project,name:'«Консьерж» — вертикальный проморолик для ЭКСПО',desc:'Подготовлен, не сдан. Согласование не подтверждено.',price:'',pic:'',url:'',on:false});
 }
 function local(){
  groupPromo();
@@ -43,6 +46,7 @@ function updateTotal(){
 function dates(w){return [['Начало',w.start||w.startDay],['Сдача',w.end||w.endDay]].filter(x=>x[1]).map(([k,v])=>k+' · '+date(v)).join('<br>')}
 function selected(){return state.works.filter(w=>w.on)}
 function gallery(w,i){
+ if(w.id==='dec-v'&&!w.pic)return '<div class="gallery">Не сдан · вне расчёта</div>';
  const a=state.period==='2026-12'&&frames[w.id]?.length?frames[w.id]:[w.pic];
  return '<div class="gallery">'+a.map((p,j)=>'<figure data-open="'+i+'">'+(image(p)||'<span>Нет кадра</span>')+'</figure>').join('')+'</div>'
 }
@@ -55,7 +59,7 @@ document.addEventListener('click',e=>{
  const btn=box.querySelectorAll('button');btn[0].onclick=()=>show(i-1);btn[1].onclick=()=>box.close();btn[2].onclick=()=>show(i+1);box.onkeydown=k=>{if(k.key==='ArrowRight')show(i+1);if(k.key==='ArrowLeft')show(i-1)};
  box.onclose=()=>box.remove();document.body.append(box);show(i);box.showModal();
 });
-function render(){const edit=!view&&!preview;$('heading').textContent=edit?'Учёт работ':'Выполненные работы';$('mode').textContent=edit?'Редактор':'Просмотр отчёта';$('controls').hidden=!edit;$('inbox').hidden=!edit;$('setup').hidden=!edit||!!state.works.length;$('month').value=state.period;$('periodLabel').textContent=new Date(state.period+'-01T12:00:00').toLocaleString('ru-RU',{year:'numeric',month:'long'});$('cards').innerHTML=state.works.map((w,i)=>{if(!edit&&!w.on)return '';return '<article class="'+(!w.on?'unselected':'')+'">'+gallery(w,i)+'<div><small>'+escapeHtml(w.project)+'</small><h2>'+escapeHtml(w.name)+'</h2><p>'+escapeHtml(w.desc)+'</p><div class="date">'+dates(w)+'</div>'+(safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">Открыть материал ↗</a> ':'')+(edit?'<button data-edit="'+i+'">Изменить</button>':'')+'</div><div>'+(edit?'<label>Цена, ₽<input data-price="'+i+'" type="number" step="1" min="0" value="'+escapeHtml(w.price)+'" placeholder="—"></label><label><input type="checkbox" data-on="'+i+'" '+(w.on?'checked':'')+'> В отчёт</label>':'<strong>'+((w.price===''||w.price==null)?'':money(w.price))+'</strong>')+'</div></article>'}).join('');updateTotal();renderMaterials()}
+function render(){const edit=!view&&!preview;$('heading').textContent=edit?'Учёт работ':'Выполненные работы';$('mode').textContent=edit?'Редактор':'Просмотр отчёта';$('controls').hidden=!edit;$('inbox').hidden=!edit;$('setup').hidden=!edit||!!state.works.length;$('month').value=state.period;$('periodLabel').textContent=new Date(state.period+'-01T12:00:00').toLocaleString('ru-RU',{year:'numeric',month:'long'});$('cards').innerHTML=state.works.map((w,i)=>{if(!edit&&!w.on)return '';return '<article class="'+(!w.on?'unselected':'')+'">'+gallery(w,i)+'<div><small>'+escapeHtml(w.project)+'</small><h2>'+escapeHtml(w.name)+'</h2><p>'+escapeHtml(w.desc)+'</p><div class="date">'+dates(w)+'</div>'+(safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">Открыть на '+(w.url.includes('disk.yandex.ru')?'Яндекс Диске':'сайте')+' ↗</a> ':'')+(edit?'<button data-edit="'+i+'">Изменить</button>':'')+'</div><div>'+(edit?'<label>Цена, ₽<input data-price="'+i+'" type="number" step="1" min="0" value="'+escapeHtml(w.price)+'" placeholder="—"></label><label><input type="checkbox" data-on="'+i+'" '+(w.on?'checked':'')+'> В отчёт</label>':'<strong>'+((w.price===''||w.price==null)?'':money(w.price))+'</strong>')+'</div></article>'}).join('');updateTotal();renderMaterials()}
 function renderMaterials(){let q=$('search').value.toLowerCase();$('materialList').innerHTML='<p>'+escapeHtml(state.coverage.join('\n'))+'</p>'+state.materials.map((m,i)=>{if(!JSON.stringify([m.chat,m.file,m.date,m.url,m.context]).toLowerCase().includes(q))return '';return '<section class="material">'+image(m.thumb)+'<p>'+escapeHtml([m.chat,m.date,m.out?'Моя отправка':'Входящее',m.file].filter(Boolean).join(' · '))+'</p><small>'+escapeHtml((m.context||[]).join('\n'))+'</small><p>'+(safe(m.url)?'<a href="'+safe(m.url)+'" target="_blank" rel="noreferrer">Диск</a> ':'')+'<button data-attach="'+i+'">Привязать к работе</button></p></section>'}).join('')}
 function edit(i,m){idx=i;const w=state.works[i]||{on:true,price:''};for(let k of KEYS)$(k).value=w[k]??'';$('included').checked=!!w.on;pic=w.pic||'';$('image').value='';if(m){if(m.url)$('url').value=m.url;if(m.thumb)pic=m.thumb;if(m.end)$('end').value=m.end;if(m.start)$('start').value=m.start;if(i<0){$('project').value=m.chat;$('name').value=m.file||'Новая работа'}}$('dialog').showModal()}
 $('cards').onclick=e=>{if(e.target.dataset.edit!=null)edit(+e.target.dataset.edit)};
@@ -149,7 +153,7 @@ const details={"dec-01":"Собрал программу для зала из к
 let frames={};
 async function december(){
  status('Загрузка работ…');
- const [base,pics,...sets]=await Promise.all([getSeed('2026-12'),fetch('previews-2026-12.json').then(r=>r.json()),...['a','b'].map(l=>fetch('frames-'+l+'.json').then(r=>r.json()).catch(()=>({})))]);
+ const [base,pics,...sets]=await Promise.all([getSeed('2026-12'),fetch('previews-2026-12.json').then(r=>r.json()),...['a','b','c'].map(l=>fetch('frames-'+l+'.json').then(r=>r.json()).catch(()=>({})))]);
  frames=Object.assign({},...sets);
  const old=sharing?null:state.works.length?state:null;
  state=base;
@@ -163,7 +167,8 @@ async function december(){
  if(old){state=old;groupPromo();for(let w of state.works){
  const x=pristine.find(z=>z.id===w.id);if(!x)continue;
  if(titles[w.id]?.includes(w.name)||["Программа для зала · 16 мин 35 с","Сюжетный монтаж фильма · 10 мин 06 с","Монтаж для показа в зале"].includes(w.name))w.name=x.name;
- if(w.desc===x.original||w.id==='dec-05'&&w.desc==='Два варианта 864 × 648 и один 1080 × 1920. Повторная адаптация после уточнения размеров.')w.desc=x.desc;
+ if(w.id==='dec-08'&&!w.url)w.url=x.url;
+ if(w.id!=='dec-06'&&w.desc===x.original||w.id==='dec-05'&&w.desc==='Два варианта 864 × 648 и один 1080 × 1920. Повторная адаптация после уточнения размеров.')w.desc=x.desc;
  if(!w.pic||w.pic.length>5000000)w.pic=x.pic;
  }}
  if(previewMode){preview=true;status('')}else status('Цены сохраняются в этом браузере');render()
