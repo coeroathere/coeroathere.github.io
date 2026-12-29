@@ -239,6 +239,137 @@ if(state.works.length)local();else status('Не удалось загрузит�
  render()
 }
 const titles={"dec-01": ["Монтаж для зала", "Монтаж для показа в зале · 19 минут"], "dec-02": ["Сокращённый монтаж", "Сокращённый монтаж · около 10 минут"], "dec-03": ["Шутка", "«Шутка» — два варианта для центрального экрана и графика для кулис"], "dec-04": ["Снег-снежок", "«Снег-снежок» — зацикленный фон для сцены · 12 секунд"], "dec-05": ["Анимационные баннеры", "Три анимационных баннера для ситиборда и ситиформата"], "dec-06": ["Вертикальная версия проморолика", "Вертикальная адаптация проморолика для ЭКСПО"], "dec-07": ["Правка длительности финального титра", "Увеличение длительности финального титра проморолика"], "dec-08": ["Графика экранов", "Анимация афиши для экранов зала, слайдера и ленты"], "dec-09": ["Типографика", "Титр «В кино в 2027» и два варианта для круглого экрана"], "dec-10": ["Звуковая секвенция", "Монтаж музыкальной подборки для показа"], "dec-11": ["Статичные заставки", "Статичные афиши в двух ориентациях и заставка к фильму"], "dec-12": ["Расширенный монтаж", "Монтаж · 28 мин 34 с"], "dec-13": ["Короткий монтаж", "Монтаж без сериального контента · 13 мин 15 с"], "dec-14": ["Радиоролик", "Сведение и правки радиоролика VB"], "dec-15": ["Прототип сайта", "Интерактивный прототип сайта «Консьерж»"]};
+const verticalPublic='https://disk.yandex.ru/i/Tn6ju4BfljdaQA';
+function videoMarkup(){
+ const poster=frames['dec-v'][1];
+ return '<div class="vbox"><video id="expoFilm" playsinline controls preload="none" poster="'+poster+'" aria-label="Вертикальный проморолик ВДНХ Консьерж"></video><button id="vStart" type="button">▶ Смотреть ролик · 00:59,8</button></div><p role="status" id="vStatus"></p><a class="vDisk" href="'+verticalPublic+'" rel="noopener noreferrer" target="_blank">Смотреть на Яндекс Диске ↗</a>';
+}
+function enableFilm(){
+ const film=$('expoFilm'),play=$('vStart'),tell=$('vStatus');
+ const retry=()=>{play.disabled=false;play.hidden=false;play.textContent='Повторить';tell.textContent='Плеер не загрузился. Видео можно открыть на Яндекс Диске по ссылке ниже.'};
+ film.onerror=retry;
+ film.onplaying=()=>{tell.textContent='';play.hidden=true};
+ play.onclick=async()=>{
+  play.disabled=true;play.textContent='Загрузка…';
+  const guard=new AbortController(),timer=setTimeout(()=>guard.abort(),15000);
+  try{
+   const r=await fetch('https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key='+encodeURIComponent(verticalPublic),{cache:'no-store',credentials:'omit',signal:guard.signal});
+   if(!r.ok)throw Error();
+   const {href}=await r.json();if(!/^https:\/\//.test(href))throw Error();
+   film.src=href;play.hidden=true;tell.textContent='';film.load();
+   await film.play().catch(e=>{if(e.name==='NotAllowedError'){tell.textContent='Нажмите ▶ в плеере.'}else if(e.name!=='AbortError')retry()});
+  }catch{retry()}finally{clearTimeout(timer);play.disabled=false}
+ };
+}
+function sheetGrid(key,alt,indices){
+ return '<div class="gallery shot-grid">'+indices.map((idx,j)=>'<figure><img alt="'+escapeHtml(alt[j])+'" loading="lazy" src="'+frames[key][idx]+'"><figcaption>'+escapeHtml(alt[j])+'</figcaption></figure>').join('')+'</div>';
+}
+const songNames=['Снег-снежок','Новогодняя','Расскажи, Снегурочка'];
+function stageShowcase(){
+ const labels=songNames.map((x,i)=>'0'+(i+1)+' · '+x);
+ const pair=(n,when)=>'<div class="stage-pair"><h3>'+when+'</h3>'+sheetGrid('views',labels,[n,n+1,n+2])+'</div>';
+ const preview='<div class="theatre" id="stageSimulator"><small>МАКЕТ СЦЕНЫ · ПРИМЕРКА ГРАФИКИ</small><h3>Один центр и восемь боковых экранов</h3>'+
+ '<div class="roles">'+songNames.map((name,i)=>'<button type="button" aria-pressed="'+(i===1)+'" id="songPick'+i+'">'+name+'</button>').join('')+'</div>'+
+ '<div class="stage-space" id="stageSpace"><div id="deck"></div></div>'+
+ '<div class="stage-ui"><div><button id="revisionA" aria-pressed="false">30 ноября</button> <button id="revisionB" aria-pressed="true">1 декабря</button></div>'+
+ '<label>Ракурс <input aria-label="Поворот сцены" type="range" min="-32" max="32" value="-14" id="angle"></label><button id="resetStage">Вид из центра</button></div>'+
+ '<small>Выберите песню и версию. Потяните сцену в сторону, чтобы изменить ракурс. Это интерактивная примерка эскизов по геометрии рабочего макета.</small></div>';
+ return '<section class="study mockups"><small>НАШ НОВЫЙ ГОД · ПОДГОТОВКА ГРАФИКИ ДЛЯ СЦЕНЫ</small><h2>Разработка макета и шесть примерок</h2>'+
+ '<p>Собрал модель экранов по размерам из технического задания. Для каждой из трёх песен подготовил по два варианта и проверил, как переходят узоры с центрального экрана на кулисы.</p>'+
+ '<div class="specs"><span><b>9 экранов</b>Одна модель сцены</span><span><b>9984 × 2304</b>Общее полотно</span><span><b>4608 × 2304</b>Центральный экран</span><span><b>5376 × 2304</b>Две группы кулис</span></div>'+
+ preview+'<h3>Снимки макетов из переданных презентаций</h3><p>Сверху первая версия каждого фона, снизу вторая. Нажмите на снимок, чтобы увеличить.</p>'+
+ pair(0,'30 ноября · первая версия')+pair(3,'1 декабря · вторая версия')+
+ '<p class="stage-credit">Разработка модели и примерки входят в подготовку трёх номеров. Шесть макетов не увеличивают количество роликов в расчёте.</p></section>';
+}
+function wireStage(){
+ const scene=$('deck'),area=$('stageSpace'),range=$('angle');
+ const panels=[[2,-12.25,4.8,0],[3.5,-10.85,2.4,-4],[3,-9.55,.6,-7],[2,-8.25,-.6,0],[18,0,-3.6,0],[2,8.25,-.6,0],[3,9.55,.6,7],[3.5,10.85,2.4,4],[2,12.25,4.8,0]];
+ let song=1,version=3,drag=null;
+ function paint(){
+  const url=frames.options[song+version];let offset=0;
+  scene.innerHTML=panels.map(([w,x,z,yaw])=>{
+   const start=offset;offset+=w;
+   return '<div class="wall" style="width:'+w*2.7+'%;left:'+(50+(x-w/2)*2.7)+'%;transform:translateZ('+z*2.7+'cqw) rotateY('+yaw+'deg)"><div class="cloth" style="width:'+3900/w+'%;left:'+(-start/w*100)+'%;background-image:url('+url+')"></div></div>';
+  }).join('');
+  songNames.forEach((v,i)=>$('songPick'+i).setAttribute('aria-pressed',String(i===song)));
+  $('revisionA').setAttribute('aria-pressed',String(!version));$('revisionB').setAttribute('aria-pressed',String(!!version));
+ }
+ const rotate=()=>{scene.style.transform='perspective(90cqw) rotateX(-8deg) rotateY('+Number(range.value)+'deg)'};
+ songNames.forEach((v,i)=>$('songPick'+i).onclick=()=>{song=i;paint()});
+ $('revisionA').onclick=()=>{version=0;paint()};$('revisionB').onclick=()=>{version=3;paint()};
+ range.value='-14';range.oninput=rotate;$('resetStage').onclick=()=>{range.value='0';rotate()};
+ area.onpointerdown=e=>{drag={x:e.clientX,angle:Number(range.value)};area.setPointerCapture(e.pointerId)};
+ area.onpointermove=e=>{if(drag){range.value=String(Math.max(-32,Math.min(32,Math.round(drag.angle+75*(e.clientX-drag.x)/area.clientWidth))));rotate()}};
+ area.onpointerup=area.onpointercancel=area.onlostpointercapture=()=>{drag=null};
+ paint();rotate();
+}
+function treeStudies(){
+ return '<section class="study sketches"><small>НОВОГОДНЯЯ · 5 ДЕКАБРЯ · РАБОЧИЕ МАТЕРИАЛЫ</small><h2>Как собирал второй фон</h2><p>Для движения гирлянд попробовал три рисунка. Затем проверил три способа собрать силуэт ёлки из хвои и света. В Blender проработал спиральную композицию и проверил замыкание цикла.</p>'+
+ sheetGrid('studies',['01 · Каскад','02 · Переплетение','03 · Веер','04 · Непрерывная спираль','05 · Ярусы','06 · Смещённые волны'],[0,1,2,3,4,5])+
+ '<p class="stage-credit">Эскизы для выбора композиции. Два рабочих рендера Blender показаны в карточке выше. Все материалы относятся к одному фону.</p></section>';
+}
+function snowProof(){
+ return '<section class="study snow"><small>СНЕГ-СНЕЖОК · ПОДГОТОВКА К ПОКАЗУ</small><h2>От 12-секундного цикла до полного номера</h2><p>Собрал в Blender и отрендерил 300 кадров. По циклу подготовил две синхронные дорожки для центра и кулис по 2 мин 42,44 с каждая, с запасом 15 секунд после музыки. Проверил раскладку и стык цикла. Отдельно попробовал усиление света на музыкальных акцентах.</p>'+
+ sheetGrid('snow',['Развёртка экранов','Сравнение света','Контрольные кадры цикла'],[0,1,2])+'</section>';
+}
+const stagePages=[
+ ['dna','ДНК стиля · референсы','Обе презентации · стр. 1'],
+ ['sketch-a','Эскизы трёх фонов','30 ноября · стр. 2'],
+ ['scene-a','Примерка на сцене','30 ноября · стр. 3'],
+ ['sketch-b','Обновлённые эскизы','1 декабря · стр. 2'],
+ ['scene-b','Примерка на сцене','1 декабря · стр. 3']
+];
+function pageTile(n){
+ const [id,title,source]=stagePages[n];
+ return '<button class="folio-page" type="button" data-sheet="'+n+'" aria-label="Увеличить · '+title+' · '+source+'"><img loading="lazy" decoding="async" width="1384" height="1958" src="stage-'+id+'.svg" alt="'+title+' для трёх песен"><span><b>'+title+'</b><small>'+source+' · Увеличить ↗</small></span></button>';
+}
+function openSheet(n){
+ const box=document.createElement('dialog');
+ box.className='folio-view';box.setAttribute('aria-label','Презентации сценических фонов');
+ box.innerHTML='<div class="folio-tools"><button aria-label="Назад">←</button><button aria-label="Вперёд">→</button><span aria-live="polite"></span><button>Увеличить</button><button>Закрыть</button></div><div class="folio-scroll"><img></div>';
+ const [prev,next,magnify,close]=box.querySelectorAll('button'),pic=box.querySelector('img'),pane=pic.parentElement;
+ function scale(big){
+  pane.classList.toggle('large',big);magnify.textContent=big?'Вписать':'Увеличить';pane.scrollTo(0,0);
+ }
+ function show(i){
+  n=(i+stagePages.length)%stagePages.length;
+  const [id,title,source]=stagePages[n];
+  box.querySelector('span').textContent=(n+1)+' / 5 · '+title+' · '+source;
+  pic.alt=title;pic.src='stage-'+id+'.svg';scale(false);
+ }
+ prev.onclick=()=>show(n-1);next.onclick=()=>show(n+1);close.onclick=()=>box.close();
+ magnify.onclick=()=>scale(!pane.classList.contains('large'));
+ pic.onclick=e=>{
+  const r=pic.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  magnify.click();
+  if(pane.classList.contains('large'))pane.scrollTo(pic.clientWidth*x-pane.clientWidth/2,pic.clientHeight*y-pane.clientHeight/2);
+ };
+ box.onkeydown=e=>{if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')prev.click()};
+ box.onclose=()=>box.remove();document.body.append(box);box.showModal();show(n);
+}
+function jobEvidence(r){
+ const cite=(when,indices)=>'<small>'+when+' · '+indices.map(i=>'№'+r[i]).join(' · ')+'</small>';
+ const ask='<blockquote class="order-quote">«Короче есть задача по новому году. Надо сделать три фона до 7 декабря»'+cite('Менеджер · 23 ноября, 17:26',[26])+'</blockquote>';
+ const lead='<section id="stage" class="study order-brief"><small>ПЕРВЫЙ КАНАЛ · НАШ НОВЫЙ ГОД</small><h2>Три фона по первоначальному заданию</h2>'+ask+
+ '<p>Через минуту в переписке появился список из трёх песен. В 17:29 получил техническое задание. На следующий день менеджер ещё раз перечислила мои задачи, в том числе «2) фоны для первого канала».</p>'+cite('23–24 ноября · Telegram',[27,28,29])+
+ '<div class="q-stages"><div><b>01 · Снег-снежок</b><br>Кружево, кристаллы и иней. Передал анимацию для сцены.</div><div class="focus-song"><b>02 · Новогодняя</b><br>Золотые огни и хвоя. Подготовил эскизы, макеты и два рабочих рендера в Blender.</div><div><b>03 · Расскажи, Снегурочка</b><br>Бумажные снежинки и пряничные домики. Показал концепцию и расположение графики на экранах.</div></div>'+
+ '<p>«Шутка» появилась отдельным поручением 6 декабря. В исходную тройку она не входила. <small>№'+r[30]+'</small></p><button id="focusWork" class="primary">К работе над «Новогодней» ↓</button></section>';
+ const pages='<section class="study folio" id="proofPages"><small>ДВЕ ПРЕЗЕНТАЦИИ · 30 НОЯБРЯ И 1 ДЕКАБРЯ</small><h2>От подбора референсов до макета сцены</h2><p>Для каждой песни подобрал шесть референсов, разработал два варианта композиции и показал оба на центральном экране и кулисах сцены 39 × 9 м.</p>'+
+ '<div class="folio-lead">'+pageTile(0)+'<div><small>ПЕРВАЯ СТРАНИЦА ОБЕИХ ПРЕЗЕНТАЦИЙ</small><h3>ДНК стиля</h3><p>18 референсов в трёх колонках. Каждая колонка соответствует одной песне.</p><div class="folio-note"><b>Как найти «Новогоднюю»</b><p>На листе референсов это средняя колонка. На страницах с эскизами и сценой — второй ряд.</p></div><p>В первом варианте световые узоры расходятся от центра. Во втором рисунок сложен из еловых ветвей, шаров и гирлянд. В рабочей сцене Blender сохранил хвою и тёплый свет гирлянд.</p><small>Нажмите на страницу, чтобы рассмотреть детали. Стрелки переключают листы.</small></div></div>'+
+ '<div class="folio-row"><h3>30 ноября · первая версия</h3>'+cite('23:48 · journey-dna-to-mockup.pdf',[31])+'</div><div class="folio-pair">'+pageTile(1)+pageTile(2)+'</div>'+
+ '<div class="folio-row"><h3>1 декабря · вторая версия</h3>'+cite('00:19 · journey-dna-to-mockup2.pdf',[35])+'</div><div class="folio-pair">'+pageTile(3)+pageTile(4)+'</div></section>';
+ const story='<div class="order-story"><b>Что было поручено и когда изменился объём</b>'+ask+
+ '<p>В списке от 23 ноября «Новогодняя» шла второй из трёх песен. 26 ноября менеджер отдельно повторила задание.</p>'+
+ '<blockquote>«Серж + Александра Савельева — „Новогодняя“ (песня Сержа)<br>что то новогоднее»'+cite('Менеджер · 26 ноября, 13:58',[2])+'</blockquote>'+
+ '<p><b>30 ноября и 1 декабря.</b> Передал две презентации по всем трём номерам. <small>№'+r[31]+' · №'+r[35]+'</small></p><blockquote>«Сделай по тому что обвели»<br>«На две песни»<br>«Хотя бы»<br>«Потом решим что со Снегурочкой делать»<small>Менеджер · 1 декабря, 00:21 · №'+r[37]+'–'+r[38]+'</small></blockquote>'+
+ '<blockquote>«у нас еще два фона»<small>Менеджер · 2 декабря, 17:36 · №355940</small></blockquote>'+
+ '<p>В тот же день менеджер уточнила, что пока понравился только один фон. <small>№'+r[3]+'</small></p>'+
+ '<p><b>5 декабря, 16:30.</b> Я сообщил, что уже делаю второй фон, и уточнил название — «Новогодняя». <small>№'+r[4]+' · №'+r[5]+'</small></p>'+
+ '<blockquote>«На тебе один фон»'+cite('Менеджер · 5 декабря, 16:31',[6])+'</blockquote>'+
+ '<p>К этому моменту концепцию уже передал. Сохранились сцена Blender и рабочие рендеры от 5 декабря. Финальную анимацию для показа не сдавал.</p><button id="backProofs">Открыть обе презентации ↑</button></div>';
+ return {stage:lead+pages,story};
+}
+
 const expanded=location.hash.startsWith('#report=Q2.');
 const quoteMode=sharing&&(expanded||location.hash.startsWith('#report=Q1.'));
 function extendedData(){
@@ -260,6 +391,13 @@ async function showQuote(){
   const pair=await fetch('frames-small.json').then(r=>r.json());
   if(pair.little?.length!==2||!pair.little.every(p=>image(p)))throw Error();
   frames.little=pair.little;
+  await Promise.all(['views','options','snow','studies'].map(async key=>{
+   try{
+    const pack=await fetch('frames-'+key+'.json').then(r=>r.json());
+    const set=pack[key];
+    if(set?.length===(key==='snow'?3:6)&&set.every(p=>image(p)))frames[key]=set;
+   }catch{}
+  }));
  }
  const ids=['01','02','03','04','05','06','08','09','10','11','12','13','14','bg','v'];
  const custom={
@@ -305,9 +443,7 @@ async function showQuote(){
  function extraDetails(){
  const idsFor=(...indexes)=>indexes.map(i=>'№'+refs[26+i]).join(' · ');
  const line=(date,txt,...indexes)=>'<div><b>'+date+'</b><br>'+txt+' <small>'+idsFor(...indexes)+'</small></div>';
- const stage='<section class="study" id="stage"><small>ПЕРВЫЙ КАНАЛ · НАШ НОВЫЙ ГОД</small><h2>Три фона по первоначальному заданию</h2><p>23 ноября в 17:26 менеджер поручила подготовить три фона к 7 декабря. Через минуту уточнила список песен, затем прислала техническое задание. 24 ноября подтвердила задачу по оформлению номеров для Первого канала.</p><small>Telegram · '+idsFor(0,1,2,3)+'</small>'+
- '<div class="q-stages"><div><b>01 · Снег-снежок</b><br>Эскизы, 3D-анимация и подготовка материалов к показу. Стоимость указана выше.</div><div><b>02 · Новогодняя</b><br>Концепция и рабочие рендеры. Объём задания впоследствии сократили. Стоимость вынесена на согласование ниже.</div><div><b>03 · Расскажи, Снегурочка</b><br>Концепция готова и показана. Финальная сборка и рендер в Blender оставались впереди.</div></div>'+
- '<p>«Шутка» появилась в переписке отдельно 6 декабря. В исходную тройку она не входила. <small>'+idsFor(4)+'</small></p></section>';
+ const {stage,story}=jobEvidence(refs);
  const concept='<article class="q-card pending"><div class="q-text"><div class="q-head"><small>Наш Новый год · Первый канал</small><b class="flag">Без оценки</b></div><h2>«Расскажи, Снегурочка» · концепция сцены</h2><p class="flag">Концепция передана · анимация отложена</p><p class="scope" style="border-left:4px solid;padding:10px 12px;font-weight:650">1 концепция · 2 варианта оформления · 2 макета сцены</p>'+
  '<p>Собрал композицию из бумажных снежинок, ёлок и пряничных домиков в пастельных тонах. Продумал движение узора по принципу калейдоскопа. Показал, как рисунок переходит с центра сцены на боковые экраны. Для выпуска оставалось собрать сцену по отработанной схеме в Blender и отрендерить анимацию.</p>'+
  '<div class="history"><b>Переписка по третьему номеру</b>'+
@@ -327,12 +463,16 @@ async function showQuote(){
  line('23–24.11 · ВДНХ «Консьерж» · графика для видеомонтажа','Подготовил для передачи четыре элемента из существующего ролика — заставку 4К, появление QR-кода, объёмный логотип и пролёт стартовых логотипов. Вывел материалы с прозрачностью. Повторные экспорты учтены в одном комплекте.',3,13,14,15,16)+
  line('24–25.11 · «Капитаны будущего» · кадры для РЖД','Отобрал кадры из новых сцен полнометражного фильма, которых не было в сериале. Отправил подборку по ссылке, менеджер ответила благодарностью.',17,18,19)+
  line('01.12 · «Капитаны будущего» · тизер для просмотра','По просьбе менеджера подготовил MP4 для отправки в Telegram и передал файл. Это конвертация готового тизера.',20,21,22)+'</div></section>';
- return {stage,concept,minor};
+ return {stage,story,concept,minor};
  }
 
  const enhanced=expanded?extraDetails():null;
  if(expanded){
    const log=(n)=>'№'+refs[26+n];
+   custom.bg.name='«Новогодняя» · второй фон из трёх по заданию';
+   custom.bg.volume='1 фон · 2 макета сцены · 6 эскизов композиции · 2 рабочих рендера';
+   custom.bg.desc='Для номера Сержа и Александры Савельевой подготовил варианты сцены с хвоей и золотыми гирляндами. Собрал в Blender спиральную ёлку, настроил движение огней и проверил стык цикла.';
+   custom.v.desc='Заново скомпоновал планы под вертикальный экран, скорректировал кадрирование, разместил титры и логотип. Собрал вступление, переход к финальной карточке с QR-кодом и музыкальную дорожку. Видео приложено к этому отчёту для просмотра.';
    custom['04'].desc='Сделал две статичные пробы 9984 × 2304 со звездой и без неё. Доработал форму снежинки в центре и движение кристаллов. 4 декабря передал бесшовный цикл 4992 × 1152, а 6 декабря отправил ссылку на сценическую версию HAP.';
    custom['04'].volume='1 фон · 2 статичные пробы · 12-секундный цикл и сценическая версия';
    custom['04'].end='2026-12-06T00:16';
@@ -354,10 +494,11 @@ async function showQuote(){
  const label=(title,value)=>'<div class="q-line"><span>'+title+'</span><b>'+money(value)+'</b></div>';
  function card(k){
   const i=ids.indexOf(k),w=rows[i],draft=i>=13;
-  const hist=draft?'<div class="history"><b>Как возникла работа</b>'+trail[k].map(([time,msg,idx])=>'<div><b>'+time+'</b><br>'+msg+' <small>'+idx.map(n=>'№'+refs[n]).join(' · ')+'</small></div>').join('')+'</div>':'';
+  const hist=expanded&&k==='bg'?enhanced.story:draft?'<div class="history"><b>Как возникла работа</b>'+trail[k].map(([time,msg,idx])=>'<div><b>'+time+'</b><br>'+msg+' <small>'+idx.map(n=>'№'+refs[n]).join(' · ')+'</small></div>').join('')+'</div>':'';
   const pricing='<div class="q-price"><strong>'+money(w.price)+'</strong>'+(draft?'<small>К обсуждению</small>':before[i]!==w.price?'<small>Ранее '+money(before[i])+'</small>':'')+'</div>';
   const links=safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">'+(k==='06'?'Финальная версия 4К':k==='08'?'Папка с графикой':'Открыть на Яндекс Диске')+' ↗</a>':'';
-  return '<article class="q-card '+(draft?'pending':'')+'"><div class="q-text"><div class="q-head"><small>'+escapeHtml(w.project)+'</small>'+pricing+'</div><h2>'+escapeHtml(w.name)+'</h2>'+(draft?'<b class="flag">'+intro[k]+'</b>':'')+scopeLine(w)+'<p>'+escapeHtml(w.desc)+'</p>'+(draft?hist:'<div class="date">'+dates(w)+'</div>')+(notes[k]?'<p class="q-src">Telegram · '+notes[k]+'</p>':'')+links+(k==='06'?' <a href="'+safe(urls[1])+'" target="_blank" rel="noopener noreferrer">Первая версия ↗</a>':'')+'</div><div class="q-media q-'+k+'">'+gallery(w,i)+(caption[k]?'<small>'+caption[k]+'</small>':'')+'</div></article>'
+  const cls=expanded&&k==='bg'?' bg-story" id="secondWork':expanded&&k==='v'?' v-story" id="verticalExpo':'';
+  return '<article class="q-card '+(draft?'pending':'')+cls+'"><div class="q-text"><div class="q-head"><small>'+escapeHtml(w.project)+'</small>'+pricing+'</div><h2>'+escapeHtml(w.name)+'</h2>'+(draft?'<b class="flag">'+intro[k]+'</b>':'')+scopeLine(w)+'<p>'+escapeHtml(w.desc)+'</p>'+(draft?hist:'<div class="date">'+dates(w)+'</div>')+(notes[k]?'<p class="q-src">Telegram · '+notes[k]+'</p>':'')+links+(k==='06'?' <a href="'+safe(urls[1])+'" target="_blank" rel="noopener noreferrer">Первая версия ↗</a>':'')+'</div><div class="q-media q-'+k+'">'+(expanded&&k==='v'?videoMarkup():'')+(expanded&&k==='bg'?'<h3>Два рендера из Blender</h3>':'')+gallery(w,i)+(caption[k]?'<small>'+caption[k]+'</small>':'')+(expanded&&k==='bg'&&frames.views?'<h3>«Новогодняя» на сцене</h3>'+sheetGrid('views',['30 ноября','1 декабря'],[1,4]):'')+'</div></article>'
  }
  const group=(title,keys)=>'<h3>'+title+'</h3>'+keys.map(card).join('');
  const sum=a=>a.reduce((s,n)=>s+n,0),main=sum(prices.slice(0,13)),extra=sum(prices.slice(13));
@@ -366,22 +507,40 @@ async function showQuote(){
  $('mode').textContent='На согласование';
  document.title='Декабрь 2026 · Работы и стоимость';
  $('controls').hidden=$('inbox').hidden=$('setup').hidden=true;
- $('cards').innerHTML=(expanded?'<div class="q-intro"><p>13 работ в основном расчёте. Ниже — дополнительные поручения, история трёх сценических фонов и два несданных проекта с отдельной оценкой.</p><div><button id="qstage">Три фона ↓</button> <button id="qminor">10 поручений ↓</button> <button id="qjump">На согласование ↓</button> <button id="qsum">К расчёту ↓</button></div></div>':'<div class="q-intro"><p>13 переданных работ и 2 подготовленные работы без сдачи. Изменённые цены показаны рядом с прежними. Кадры можно увеличить.</p><div><button id="qjump">Несданные работы ↓</button> <button id="qsum">К расчёту ↓</button></div></div>')+
+ $('cards').innerHTML=(expanded?'<div class="q-intro"><p>13 работ в основном расчёте. Ниже — дополнительные поручения, история трёх сценических фонов и два несданных проекта с отдельной оценкой.</p><div><button id="qstage">Три фона и макеты ↓</button> <button id="qSecond">«Новогодняя» ↓</button> <button id="qFilm">ЭКСПО 9:16 ▶</button> <button id="qminor">10 поручений ↓</button> <button id="qjump">На согласование ↓</button> <button id="qsum">К расчёту ↓</button></div></div>':'<div class="q-intro"><p>13 переданных работ и 2 подготовленные работы без сдачи. Изменённые цены показаны рядом с прежними. Кадры можно увеличить.</p><div><button id="qjump">Несданные работы ↓</button> <button id="qsum">К расчёту ↓</button></div></div>')+
  group('Капитаны будущего · 4 монтажа',['01','02','12','13'])+
  group('Капитаны будущего · графика и звук',['08','09','11','10'])+
- group('Наш Новый год · оформление двух номеров',['04','03'])+
+ group('Наш Новый год · оформление двух номеров',['04','03'])+(expanded&&frames.snow?snowProof():'')+
  group('Консьерж · наружная реклама и ЭКСПО',['05','06'])+
- group('Радиореклама',['14'])+(expanded?enhanced.minor+enhanced.stage+enhanced.concept:'')+
- '<section id="drafts"><small>ОТДЕЛЬНОЕ РЕШЕНИЕ</small><h2>Подготовлено, но не сдано</h2><p>Две работы показаны отдельно от переданных. В каждой карточке есть кадры и хронология переписки.</p></section>'+card('bg')+card('v');
+ group('Радиореклама',['14'])+(expanded?enhanced.minor+enhanced.stage+(frames.options&&frames.views?stageShowcase():'')+enhanced.concept:'')+
+ '<section id="drafts"><small>ОТДЕЛЬНОЕ РЕШЕНИЕ</small><h2>Подготовлено, но не сдано</h2><p>В расчёте эти две работы выделены отдельно. В карточках приведена история каждой версии до составления отчёта.</p></section>'+card('bg')+(expanded&&frames.studies?treeStudies():'')+card('v');
  bottomTotal.innerHTML='<div class="q-total"><h2>Расчёт на согласование</h2>'+label('Первоначальная оценка',sum(before))+label('Изменение стоимости тех же 13 позиций',main-sum(before))+label('Итого за 13 переданных работ',main)+'<hr>'+label('Дополнительный фон и вертикальный ролик',extra)+label('Итого, если согласованы обе работы',main+extra)+'<p>Оценка двух несданных работ указана отдельно. Их оплата пока не согласована.</p>'+(expanded?'<p>Концепция «Снегурочки» и 10 поручений из обзора за октябрь — декабрь не добавлены к сумме.</p>':'')+'</div>';
  $('qjump').onclick=()=>$('drafts').scrollIntoView();$('qsum').onclick=()=>bottomTotal.scrollIntoView({block:'end'});
  if(expanded){
+  $('focusWork').onclick=$('qSecond').onclick=()=>$('secondWork').scrollIntoView();
+  $('backProofs').onclick=()=>$('proofPages').scrollIntoView();
+  $('qFilm').onclick=()=>$('verticalExpo').scrollIntoView();
+  $('proofPages').onclick=e=>{const b=e.target.closest('[data-sheet]');if(b)openSheet(Number(b.dataset.sheet))};
+  if(frames.options&&frames.views)wireStage();
+  enableFilm();
   $('qstage').onclick=()=>$('stage').scrollIntoView();
   $('qminor').onclick=()=>$('smallwork').scrollIntoView();
  }
  status('');
 }
 if(quoteMode)layout.textContent+=`
+.order-quote,.order-story blockquote{margin:16px 0;padding:16px 20px;color:#214e3c;background:#e8f1eb;border-left:4px solid #347356;font-size:18px;font-weight:600;line-height:1.38;border-radius:0 12px 12px 0}.order-brief .order-quote{font-size:clamp(22px,3vw,34px);letter-spacing:-.03em}.order-quote small,.order-story blockquote small,.folio-page small{display:block;font-size:13px;font-weight:400;letter-spacing:0;margin-top:8px}.order-story{margin-top:22px;font-size:14px}.order-story>small{display:block}.order-story p{margin:12px 0}.focus-song{outline:2px solid #42785e}.bg-story{align-items:start}.bg-story .q-media{position:sticky;top:15px}.bg-story .q-media small{margin-bottom:20px}.bg-story .q-media h3{margin:0 0 10px}.order-brief,#proofPages,.bg-story,#verticalExpo{scroll-margin:20px}
+.folio-lead,.folio-pair,.folio-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;align-items:center}.folio-row{margin-top:35px;border-top:1px solid #c8d6ca;padding-top:20px}.folio-row h3,.folio-lead h3{margin:3px 0 15px}.folio-row small{justify-self:end;overflow-wrap:anywhere}.folio-page{display:block;text-align:left;background:white;width:100%;padding:7px;box-shadow:0 2px 8px #18332619;cursor:zoom-in;min-width:0}.folio-page img{display:block;width:100%;height:auto}.folio-page span{display:block;padding:10px}.folio-note{padding:18px;background:#e8f1eb;border-radius:12px;margin:18px 0}.folio-note p{margin:6px 0 0}.folio-view{width:96vw;height:95dvh;max-width:1550px;padding:12px;color:white;background:#10221f;overflow:hidden}.folio-view[open]{display:flex;flex-direction:column}.folio-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 0 10px}.folio-tools span{flex:1;font-size:14px}.folio-tools button{color:#10221f;padding:8px 11px}.folio-scroll{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain}.folio-scroll img{display:block;margin:auto;object-fit:contain;cursor:zoom-in;width:100%;height:100%}.folio-scroll.large img{height:auto;width:max(100%,1300px);max-width:none;cursor:zoom-out}
+.specs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}.specs span{font-size:13px;color:#485e54}.specs b{display:block;color:#154734;font-size:clamp(17px,2vw,24px)}
+.theatre{background:#0b141a;color:#fff;padding:22px;border-radius:17px}.theatre small,.theatre label{color:#bdcecb}.theatre h3{margin:6px 0 14px}.theatre button{color:#e1ebeb;background:#223239;padding:8px 12px;font-size:14px}.theatre button[aria-pressed=true]{color:#102f26;background:#f1ddac}.stage-ui,.roles{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.stage-ui{justify-content:space-between;margin:10px 0}.stage-ui label{display:flex;align-items:center;gap:9px}.stage-ui input{accent-color:#f1ddac;padding:0}
+.stage-space{position:relative;container-type:inline-size;aspect-ratio:2.55;touch-action:pan-y;cursor:grab;overflow:hidden;user-select:none;background:radial-gradient(ellipse at 50% 70%,#273743,#080e14 74%);margin:14px 0;border-radius:10px}.stage-space:active{cursor:grabbing}
+#deck{position:absolute;inset:0;transform-style:preserve-3d}.stage-space:before{content:'';position:absolute;bottom:0;left:0;right:0;height:18%;background:linear-gradient(180deg,transparent,#0b1318)}
+.wall{position:absolute;height:24.3cqw;top:calc(50% - 12.15cqw);overflow:hidden;background:#0d1012;outline:1px solid #0a1116;box-shadow:0 10px 25px #0007}.cloth{position:absolute;top:0;bottom:0;background-size:cover;background-position:center}
+.shot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.shot-grid figure,.shot-grid figure:first-child{display:block;grid-column:auto;aspect-ratio:auto;background:#111b20;color:white}.shot-grid figure img{display:block;aspect-ratio:2.28;object-fit:contain;background:#080e13;height:auto}.shot-grid figcaption{padding:9px 5px;font-size:13px}.stage-pair h3{margin:20px 0 4px;font-size:17px}.stage-credit{font-size:14px;color:#4e6058;margin:14px 0 0}.vbox{max-width:335px;position:relative;margin:0 auto 10px;background:#0b1014;border-radius:13px;overflow:hidden}.vbox video{display:block;width:100%;aspect-ratio:9/16;background:#090e13}.vbox button{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;font-weight:650;background:#fff;color:#123629;box-shadow:0 1px 18px #0006}.q-card .vDisk{display:block;text-align:center;margin:10px 0;font-weight:600}.q-v .gallery{margin-top:10px}
+@media(max-width:780px){.bg-story .q-media{position:static}.folio-lead,.folio-row,.folio-pair{grid-template-columns:1fr;gap:12px}.folio-row small{justify-self:start}.folio-tools span{order:5;flex-basis:100%}.folio-tools button{font-size:13px}.folio-row h3{margin:0}.specs{grid-template-columns:1fr 1fr}.shot-grid{grid-template-columns:1fr}.theatre{padding:14px}.theatre button{font-size:12px;padding:8px}.stage-space{aspect-ratio:2.05}.stage-ui{gap:12px}.stage-ui input{width:130px}.q-intro>div{display:flex;flex-wrap:wrap;gap:5px}}
+@media print{.theatre button,.stage-ui,.order-story button,#focusWork,.vbox button{display:none}.bg-story .q-media{position:static}.study,.folio-pair,.shot-grid{break-inside:avoid}.folio-page{box-shadow:none}}
+.bg-story .shot-grid{grid-template-columns:1fr 1fr}
+
 .study{margin:28px 0 14px;padding:clamp(18px,3vw,34px);border:1px solid #c5d6cc;border-radius:20px;background:#f8fbf8;scroll-margin-top:12px}.study h2{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:12px 0}.study .history{font-size:15px}.study .history>div{border-color:#9cbaa8;margin-top:18px}.q-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px;margin:20px 0}.q-stages>div{padding:16px;background:#e6f0e9;border-radius:14px}.q-stages b{display:inline-block;margin-bottom:8px}.q-concept .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.q-concept .gallery figure:first-child{grid-column:auto}.q-concept figure{aspect-ratio:2.15}.q-concept img{background:white}.q-pair .gallery{grid-template-columns:1.75fr 1fr;max-width:730px}.q-pair .gallery figure:first-child{grid-column:auto}.q-pair figure{aspect-ratio:auto;height:clamp(115px,23vw,255px)}.q-pair img{background:#e8e8e1;object-fit:contain}
 
 .q-intro,.q-head,.q-line{display:flex;align-items:center;justify-content:space-between;gap:14px}.q-intro{flex-wrap:wrap;border-top:1px solid #ccd3cb;padding-top:16px}.q-intro p{max-width:620px;margin:0;color:#45574f}.q-intro button{color:#fafff7;background:#1a493b;margin:3px 0}.q-intro button+button{background:#dce7dc;color:#1b483a}
