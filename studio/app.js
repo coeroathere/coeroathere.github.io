@@ -239,13 +239,98 @@ if(state.works.length)local();else status('Не удалось загрузит�
  render()
 }
 const titles={"dec-01": ["Монтаж для зала", "Монтаж для показа в зале · 19 минут"], "dec-02": ["Сокращённый монтаж", "Сокращённый монтаж · около 10 минут"], "dec-03": ["Шутка", "«Шутка» — два варианта для центрального экрана и графика для кулис"], "dec-04": ["Снег-снежок", "«Снег-снежок» — зацикленный фон для сцены · 12 секунд"], "dec-05": ["Анимационные баннеры", "Три анимационных баннера для ситиборда и ситиформата"], "dec-06": ["Вертикальная версия проморолика", "Вертикальная адаптация проморолика для ЭКСПО"], "dec-07": ["Правка длительности финального титра", "Увеличение длительности финального титра проморолика"], "dec-08": ["Графика экранов", "Анимация афиши для экранов зала, слайдера и ленты"], "dec-09": ["Типографика", "Титр «В кино в 2027» и два варианта для круглого экрана"], "dec-10": ["Звуковая секвенция", "Монтаж музыкальной подборки для показа"], "dec-11": ["Статичные заставки", "Статичные афиши в двух ориентациях и заставка к фильму"], "dec-12": ["Расширенный монтаж", "Монтаж · 28 мин 34 с"], "dec-13": ["Короткий монтаж", "Монтаж без сериального контента · 13 мин 15 с"], "dec-14": ["Радиоролик", "Сведение и правки радиоролика VB"], "dec-15": ["Прототип сайта", "Интерактивный прототип сайта «Консьерж»"]};
+const proofFiles={
+ '01':'kapitany_20min_v1.mp4 · kapitany_20min_v1_hq.mp4 · 16:35',
+ '02':'kapitany_10min_v7.mp4 · 10:06',
+ '03':'Два файла Center и один Kulisi · 4608 × 2304 · HAP',
+ '04':'sneg-snezhok-crystal-loop-4992x1152.mp4 · 12 секунд. Сценические версии центра и кулис по 2:42.',
+ '05':'cityboard-864x648-detail.mp4 · cityboard-864x648-weather.mp4 · cityformat-1080x1920-detail.mp4',
+ '06':'concierge-service-26v-titles-plus-2s.mp4 · 3840 × 2160 · 1:05',
+ '08':'6 видео по 15 секунд · слайдер 2816 × 576 · лента 2560 × 128',
+ '09':'В кино  в2027_00000.png · 175,5 КБ · 23.12, 19:30. Два варианта надписи для круглого экрана переданы 24.12.',
+ '10':'капитаны будущего музыка_mixdown.wav · 327,6 МБ · 24.12, 01:39 · Telegram №359353',
+ '11':'капитаны будущего_3840x2160_15s (0-00-10-00).png · 7,6 МБ · 25.12, 17:39',
+ '12':'kapitany_30min.mp4 · 28:34,40 · 1920 × 1080 · 689,6 МБ · 25.12.2026',
+ '13':'kapitany_15min.mp4 · 13:15,70 · 1920 × 1080 · 320,2 МБ · 25.12.2026',
+ '14':'VB radio_mixdown2.wav · 6,9 МБ · 07.12, 14:34',
+ bg:'Два эскиза сцены, шесть поисковых композиций и два рабочих рендера Blender.',
+ v:'concierge-vertical-archive-v4.mp4 · 1080 × 1920 · 25 кадров/с · 92,8 МБ',
+ concept:'journey-dna-to-mockup.pdf и journey-dna-to-mockup2.pdf · страницы 2 и 3'
+};
+const timelineFrames={
+ '12':[1500,556,168,630,1488,1310,1372,3750,5902,2360,2552,270,422,2500,150,368,125,332,1575,368,1356,1295,1658,847,8410,1182,414],
+ '13':[1500,556,168,629,1433,1385,423,2511,150,367,1610,332,1693,368,1356,1295,1672,847,1182,415]
+};
+function editStrip(k){
+ const a=timelineFrames[k];
+ if(!a)return '';
+ const sum=a.reduce((n,x)=>n+x,0);
+ return '<div class="edits"><small>Монтажный лист · '+a.length+' фрагментов · '+sum.toLocaleString('ru-RU')+' кадров</small><div>'+a.map(n=>'<i style="flex:'+n+'"></i>').join('')+'</div><small>Длина отрезков соответствует хронометражу фрагментов при 25 кадрах/с.</small></div>';
+}
+const shortFiles=[
+ ['MOV','Титры открытие Trailer 3 5s.mov','08.10 · 18:20 · 353 МБ'],
+ ['PDF','concierge-frames 3dtexts.pdf','15.10 · 20:34 · 49,9 МБ'],
+ ['MP4','vdnh-concierge_2560x1600_95s.mp4','19.10 · 21:12 · 160,1 МБ'],
+ ['JPEG','Ваш-личный-ВДНХ-на-закате.jpg','04.11 · 14:55 · 747,6 КБ',[0],'Копия изображения из проекта'],
+ ['JPEG','Консьерж_Осень.jpg · Консьерж_540х586.jpg','05.11 · 16:42 · 815,3 КБ и 2,1 МБ',[], 'Два изображения для ЭКСПО'],
+ ['JPEG','Терракотовый_постер_«Больше_возможностей».jpg','10.11 · 16:40 · 493,8 КБ'],
+ ['ZIP','AGOptCyrillic.zip','11.11 · 18:59 · 107,2 КБ',[1],'Образец начертания из папки проекта'],
+ ['MOV','vdnh-concierge_intro 4k.mov · concierge_QR.mov · concierge_3dlogo.mov · concierge_start-logos_1.mov','24.11 · 14:19–18:00 · 4 элемента',[2,3],'Кадры заставки и QR-кода'],
+ ['WEB','Подборка кадров из полнометражного фильма для РЖД','25.11 · 14:26 · Срок действия ссылки Wfolio истёк'],
+ ['MP4','Капитаны будущего_Тизер_XIb.mp4','01.12 · 09:43 · 35,4 МБ',[4],'Кадр из исходного MOV']
+];
+const teaserURL='https://disk.yandex.ru/i/3JAaux996LII2g';
+function sourceAnchor(k,label){
+ const u=new URL(location.origin+location.pathname);
+ u.searchParams.set('v','studio2912');u.searchParams.set('read','1');u.searchParams.set('proof',k);u.hash=location.hash;
+ return '<a class="sourceAnchor" href="'+escapeHtml(u.href)+'" data-show="'+k+'">'+escapeHtml(label)+' ↗</a>';
+}
+function registerEvidence(){
+ const records=new Map();
+ function record(key,heading,desc,media,details,src,external='',label='Открыть файл',foot=''){
+  records.set(key,{heading,desc,media,details,src,external,label,foot});
+  return sourceAnchor(key,media?'Кадры и подтверждение':'Подтверждение из Telegram');
+ }
+ function small(index,date,txt,src){
+  const [type,file,stamp,images,note]=shortFiles[index];
+  const shots=images?.length?images.map(j=>frames.support?.[j]).filter(Boolean):images?frames.little:[];
+  const media=shots.length?'<div class="gallery mini-pics">'+shots.map(p=>'<figure>'+image(p)+'</figure>').join('')+'</div>':'';
+  const details='<div class="file-note"><b>'+type+'</b><div><strong>'+file+'</strong><small>'+stamp+'</small></div></div>';
+  const ext=index===9?teaserURL:'';
+  const ref=record('s'+(index+1),date,txt,media,details,'Telegram · '+src,ext,'Исходный MOV',note||'Сведения из экспорта Telegram. Изображение результата в архив не вошло.');
+  return '<div class="minor-row"><div><b>'+date+'</b><p>'+txt+'</p><small>Telegram · '+src+'</small><div>'+ref+(ext?' <a href="'+ext+'" target="_blank" rel="noopener noreferrer">Исходный MOV ↗</a>':'')+'</div></div><div>'+media+(media?'<small>'+note+'</small>':'')+details+'</div></div>';
+ }
+ function display(key){
+  const info=records.get(key);if(!info)return;
+  const dialog=document.createElement('dialog');dialog.className='refDialog';
+  dialog.innerHTML='<header><b>STUDIO · Материалы работы</b><button type="button">Закрыть</button></header><h2>'+escapeHtml(info.heading)+'</h2><p>'+escapeHtml(info.desc)+'</p>'+info.media+'<small>'+escapeHtml(info.foot)+'</small>'+info.details+'<p class="q-src">'+escapeHtml(info.src)+'</p>'+(safe(info.external)?'<a href="'+safe(info.external)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(info.label)+' ↗</a>':'');
+  dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
+ }
+ function attach(){
+  $('cards').addEventListener('click',e=>{
+   const a=e.target.closest('a[data-show]');
+   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   e.preventDefault();display(a.dataset.show);
+  });
+  const key=new URLSearchParams(location.search).get('proof');if(records.has(key))display(key);
+ }
+ return {record,small,attach,records};
+}
+
 const verticalPublic='https://disk.yandex.ru/i/Tn6ju4BfljdaQA';
+const cutFolder='https://disk.yandex.ru/d/QKifUr53B9Bdog';
+const cutFiles={'12':'kapitany_30min.mp4','13':'kapitany_15min.mp4'};
+function cutPane(k){
+ const time=k==='12'?'28:34':'13:15';
+ return '<div class="vbox cut-player"><video id="cutFilm'+k+'" preload="none" playsinline controls poster="'+frames['dec-'+k][0]+'" aria-label="Капитаны будущего · '+time+'"></video><button type="button" id="cutStart'+k+'">▶ Смотреть · '+time+'</button></div><p role="status" id="cutStatus'+k+'"></p>';
+}
 function videoMarkup(){
  const poster=frames['dec-v'][1];
  return '<div class="vbox"><video id="expoFilm" playsinline controls preload="none" poster="'+poster+'" aria-label="Вертикальный проморолик ВДНХ Консьерж"></video><button id="vStart" type="button">▶ Смотреть ролик · 00:59,8</button></div><p role="status" id="vStatus"></p><a class="vDisk" href="'+verticalPublic+'" rel="noopener noreferrer" target="_blank">Смотреть на Яндекс Диске ↗</a>';
 }
-function enableFilm(){
- const film=$('expoFilm'),play=$('vStart'),tell=$('vStatus');
+function enableFilm(k){
+ const film=$(k?'cutFilm'+k:'expoFilm'),play=$(k?'cutStart'+k:'vStart'),tell=$(k?'cutStatus'+k:'vStatus');
+ const key=k?encodeURIComponent(cutFolder)+'&path='+encodeURIComponent('/'+cutFiles[k]):encodeURIComponent(verticalPublic);
  const retry=()=>{play.disabled=false;play.hidden=false;play.textContent='Повторить';tell.textContent='Плеер не загрузился. Видео можно открыть на Яндекс Диске по ссылке ниже.'};
  film.onerror=retry;
  film.onplaying=()=>{tell.textContent='';play.hidden=true};
@@ -253,7 +338,7 @@ function enableFilm(){
   play.disabled=true;play.textContent='Загрузка…';
   const guard=new AbortController(),timer=setTimeout(()=>guard.abort(),15000);
   try{
-   const r=await fetch('https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key='+encodeURIComponent(verticalPublic),{cache:'no-store',credentials:'omit',signal:guard.signal});
+   const r=await fetch('https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key='+key,{cache:'no-store',credentials:'omit',signal:guard.signal});
    if(!r.ok)throw Error();
    const {href}=await r.json();if(!/^https:\/\//.test(href))throw Error();
    film.src=href;play.hidden=true;tell.textContent='';film.load();
@@ -391,11 +476,11 @@ async function showQuote(){
   const pair=await fetch('frames-small.json').then(r=>r.json());
   if(pair.little?.length!==2||!pair.little.every(p=>image(p)))throw Error();
   frames.little=pair.little;
-  await Promise.all(['views','options','snow','studies'].map(async key=>{
+  await Promise.all(['views','options','snow','studies','support'].map(async key=>{
    try{
     const pack=await fetch('frames-'+key+'.json').then(r=>r.json());
     const set=pack[key];
-    if(set?.length===(key==='snow'?3:6)&&set.every(p=>image(p)))frames[key]=set;
+    if(set?.length===(key==='snow'?3:key==='support'?5:6)&&set.every(p=>image(p)))frames[key]=set;
    }catch{}
   }));
  }
@@ -440,6 +525,7 @@ async function showQuote(){
  ]};
  const intro={bg:'Была в исходном задании · объём изменился',v:'Отдельный заказ не подтверждён'};
  const caption={bg:'Рабочие рендеры от 5 декабря · два варианта одной сцены',v:'Кадры из монтажа от 2 декабря · 00:03, 00:10, 00:19, 00:32, 00:45, 00:57'};
+ const proofs=expanded?registerEvidence():null;
  function extraDetails(){
  const idsFor=(...indexes)=>indexes.map(i=>'№'+refs[26+i]).join(' · ');
  const line=(date,txt,...indexes)=>'<div><b>'+date+'</b><br>'+txt+' <small>'+idsFor(...indexes)+'</small></div>';
@@ -451,24 +537,30 @@ async function showQuote(){
  line('01.12 · 00:19','Отправил второй PDF. Для третьего номера менеджер уточнила ориентир на стилистику советской мультипликации.',9,10)+
  line('01.12 · 00:21','Менеджер попросила продолжить работу над двумя песнями. Решение по «Снегурочке» отложили.',11,12)+'</div></div>'+
  '<div class="q-media q-concept">'+gallery({id:'concept'},-1)+'<small>Сверху — версия от 1 декабря, снизу — от 30 ноября. Слева эскиз, справа раскладка на экранах. Страницы 2 и 3 обеих презентаций.</small></div></article>';
+ const conceptEvidence=proofs.record('concept','«Расскажи, Снегурочка» · разработка сцены','Эскиз и макет для центрального экрана и кулис. Две версии переданы в составе презентаций.',gallery({id:'concept'},-1),'<p>'+proofFiles.concept+'</p>','Telegram · '+idsFor(5,9,10,12),new URL('stage-scene-b.svg',location.origin+location.pathname).href,'Вторая версия');
+ const moreLine=(i,d,t,...idx)=>proofs.small(i,d,t,idsFor(...idx));
  const minor='<section class="study" id="smallwork"><small>ОКТЯБРЬ — ДЕКАБРЬ 2026</small><h2>Поручения между основными проектами</h2><p>10 примеров из переписки с менеджером. Здесь видны и подготовка материалов, и срочные изменения. Ранее учтённые работы и повторные отправки не увеличивают декабрьский итог.</p><div class="history">'+
- line('08.10 · «Капитаны будущего» · заставка трейлера','Доработал блик на логотипе и передал отдельную пятисекундную заставку в MOV.',35,36)+
- line('15.10 · ВДНХ · согласование объёмных титров','Подготовил кадры с текстом для проверки размещения и хронометража до анимации. Собрал их в один PDF.',37,38)+
- line('19.10 · ЭКСПО · версия ролика для планшета','Адаптировал ролик для экрана 2560 × 1600. В тот же день передал MP4 длительностью 95 секунд.',39,40)+
- line('04.11 · 14:29 → 14:55 · ВДНХ · ретушь для публикации','Исправил кисть руки и пальцы статуи на изображении «Ваш личный ВДНХ на закате». Заменил встроенный логотип и доработал его читаемость на светлом фоне. Передал финальный JPEG после просмотра.',41,42,43)+
- line('05.11 · 16:38 → 16:42 · ЭКСПО · два срочных экспорта','Подготовил из двух исходников PSB файлы «Консьерж Осень» и «Консьерж 540 × 586». Оба JPEG отправил через четыре минуты после запроса.',44,45,46)+
- '<div class="q-media q-pair">'+gallery({id:'little'},-1)+'<small>Оба макета от 5 ноября · нажмите для увеличения</small></div>'+
- line('10.11 · 16:08 → 16:40 · «Больше возможностей»','Разместил логотип «Консьерж» на терракотовом постере. После просмотра сделал белую версию логотипа и передал итоговый JPEG.',47,48)+
- line('11.11 · «Консьерж» · фирменный шрифт','Нашёл и передал архив шрифта для оформления фотографий. Вёрстка будущих публикаций в эту работу не входит.',49,50)+
- line('23–24.11 · ВДНХ «Консьерж» · графика для видеомонтажа','Подготовил для передачи четыре элемента из существующего ролика — заставку 4К, появление QR-кода, объёмный логотип и пролёт стартовых логотипов. Вывел материалы с прозрачностью. Повторные экспорты учтены в одном комплекте.',3,13,14,15,16)+
- line('24–25.11 · «Капитаны будущего» · кадры для РЖД','Отобрал кадры из новых сцен полнометражного фильма, которых не было в сериале. Отправил подборку по ссылке, менеджер ответила благодарностью.',17,18,19)+
- line('01.12 · «Капитаны будущего» · тизер для просмотра','По просьбе менеджера подготовил MP4 для отправки в Telegram и передал файл. Это конвертация готового тизера.',20,21,22)+'</div></section>';
- return {stage,story,concept,minor};
+ moreLine(0,'08.10 · «Капитаны будущего» · заставка трейлера','Доработал блик на логотипе и передал отдельную пятисекундную заставку в MOV.',35,36)+
+ moreLine(1,'15.10 · ВДНХ · согласование объёмных титров','Подготовил кадры с текстом для проверки размещения и хронометража до анимации. Собрал их в один PDF.',37,38)+
+ moreLine(2,'19.10 · ЭКСПО · версия ролика для планшета','Адаптировал ролик для экрана 2560 × 1600. В тот же день передал MP4 длительностью 95 секунд.',39,40)+
+ moreLine(3,'04.11 · 14:29 → 14:55 · ВДНХ · ретушь для публикации','Исправил кисть руки и пальцы статуи на изображении «Ваш личный ВДНХ на закате». Заменил встроенный логотип и доработал его читаемость на светлом фоне. Передал финальный JPEG после просмотра.',41,42,43)+
+ moreLine(4,'05.11 · 16:38 → 16:42 · ЭКСПО · два срочных экспорта','Подготовил из двух исходников PSB файлы «Консьерж Осень» и «Консьерж 540 × 586». Оба JPEG отправил через четыре минуты после запроса.',44,45,46)+
+ moreLine(5,'10.11 · 16:08 → 16:40 · «Больше возможностей»','Разместил логотип «Консьерж» на терракотовом постере. После просмотра сделал белую версию логотипа и передал итоговый JPEG.',47,48)+
+ moreLine(6,'11.11 · «Консьерж» · фирменный шрифт','Нашёл и передал архив шрифта для оформления фотографий. Вёрстка будущих публикаций в эту работу не входит.',49,50)+
+ moreLine(7,'23–24.11 · ВДНХ «Консьерж» · графика для видеомонтажа','Подготовил для передачи четыре элемента из существующего ролика — заставку 4К, появление QR-кода, объёмный логотип и пролёт стартовых логотипов. Вывел материалы с прозрачностью. Повторные экспорты учтены в одном комплекте.',3,13,14,15,16)+
+ moreLine(8,'24–25.11 · «Капитаны будущего» · кадры для РЖД','Отобрал кадры из новых сцен полнометражного фильма, которых не было в сериале. Отправил подборку по ссылке, менеджер ответила благодарностью.',17,18,19)+
+ moreLine(9,'01.12 · «Капитаны будущего» · тизер для просмотра','По просьбе менеджера подготовил MP4 для отправки в Telegram и передал файл. Это конвертация готового тизера.',20,21,22)+'</div></section>';
+ return {stage,story,concept:concept.replace('<div class="history">',conceptEvidence+' <a href="stage-scene-b.svg" target="_blank" rel="noopener">Макеты сцены ↗</a><div class="history">'),minor};
  }
 
  const enhanced=expanded?extraDetails():null;
  if(expanded){
    const log=(n)=>'№'+refs[26+n];
+   custom['12'].url=custom['13'].url=cutFolder;
+   custom['05']={url:'https://disk.yandex.ru/d/JzfAyRvzoubQaA'};
+   notes['05']+=' → 15.12 · уточнены размеры, обновлённая папка передана по ссылке · №358293';
+   notes['12']='25.12 · Файл и монтажный лист проекта. Расширенная версия собрана из 27 фрагментов.';
+   notes['13']='25.12 · Файл и монтажный лист проекта. Версия без сериальных эпизодов собрана из 20 фрагментов.';
    custom.bg.name='«Новогодняя» · второй фон из трёх по заданию';
    custom.bg.volume='1 фон · 2 макета сцены · 6 эскизов композиции · 2 рабочих рендера';
    custom.bg.desc='Для номера Сержа и Александры Савельевой подготовил варианты сцены с хвоей и золотыми гирляндами. Собрал в Blender спиральную ёлку, настроил движение огней и проверил стык цикла.';
@@ -476,7 +568,7 @@ async function showQuote(){
    custom['04'].desc='Сделал две статичные пробы 9984 × 2304 со звездой и без неё. Доработал форму снежинки в центре и движение кристаллов. 4 декабря передал бесшовный цикл 4992 × 1152, а 6 декабря отправил ссылку на сценическую версию HAP.';
    custom['04'].volume='1 фон · 2 статичные пробы · 12-секундный цикл и сценическая версия';
    custom['04'].end='2026-12-06T00:16';
-   notes['04']+=' → 06.12 · ссылка на HAP '+log(25)+'. Статичные пробы '+log(23)+' и '+log(24)+'. По кнопке доступен цикл MP4.';
+   notes['04']+=' → 06.12 · ссылка на HAP '+log(25)+'. Статичные пробы '+log(23)+' и '+log(24)+'. На Яндекс Диске доступен цикл MP4.';
    custom['08'].volume='1 афиша · на Диске 8 анимационных версий';
    custom['08'].desc='Подготовил 3 горизонтальные и 3 вертикальные адаптации, слайдер 2816 × 576 по маске и круговую ленту 2560 × 128. Для дополнительного экрана решение изменилось, когда работа уже шла. Отдельная сдача девятой версии не подтверждена.';
    notes['08']+=' · Изменение задания по экрану 23.12 '+log(26)+' → '+log(27)+' → '+log(28)+'.';
@@ -496,9 +588,19 @@ async function showQuote(){
   const i=ids.indexOf(k),w=rows[i],draft=i>=13;
   const hist=expanded&&k==='bg'?enhanced.story:draft?'<div class="history"><b>Как возникла работа</b>'+trail[k].map(([time,msg,idx])=>'<div><b>'+time+'</b><br>'+msg+' <small>'+idx.map(n=>'№'+refs[n]).join(' · ')+'</small></div>').join('')+'</div>':'';
   const pricing='<div class="q-price"><strong>'+money(w.price)+'</strong>'+(draft?'<small>К обсуждению</small>':before[i]!==w.price?'<small>Ранее '+money(before[i])+'</small>':'')+'</div>';
-  const links=safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">'+(k==='06'?'Финальная версия 4К':k==='08'?'Папка с графикой':'Открыть на Яндекс Диске')+' ↗</a>':'';
+  const links=safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">'+(k==='06'?'Финальная версия 4К':k==='08'?'Папка с графикой':cutFiles[k]?'Папка с двумя монтажами':'Открыть на Яндекс Диске')+' ↗</a>':'';
+  let evidence='';
+  if(expanded){
+   const source=notes[k]||(k==='v'?'Telegram · 02.12 · №'+refs[12]:'Telegram · №'+refs[26]+' · №'+refs[0]+' · №'+refs[6]);
+   const summary='<p class="file-note">'+escapeHtml(proofFiles[k])+'</p>'+editStrip(k);
+   const preview='<div class="q-'+k+'">'+gallery(w,i)+'</div>';
+   const link=k==='v'?verticalPublic:k==='bg'?new URL('stage-scene-b.svg',location.origin+location.pathname).href:w.url;
+   const sourceLabel=k==='10'||k==='14'?'Звуковая форма WAV':k==='09'?'Графика титра':k==='bg'?'Два рабочих рендера Blender':k==='11'?'Статичные материалы':'';
+   evidence=proofs.record(k,w.name,w.desc,preview,summary,source,link,k==='bg'?'Макеты сцены':'Открыть на Яндекс Диске',sourceLabel);
+   if(k==='bg')evidence+=' <a href="stage-dna.svg" target="_blank" rel="noopener">ДНК стиля ↗</a>';
+  }
   const cls=expanded&&k==='bg'?' bg-story" id="secondWork':expanded&&k==='v'?' v-story" id="verticalExpo':'';
-  return '<article class="q-card '+(draft?'pending':'')+cls+'"><div class="q-text"><div class="q-head"><small>'+escapeHtml(w.project)+'</small>'+pricing+'</div><h2>'+escapeHtml(w.name)+'</h2>'+(draft?'<b class="flag">'+intro[k]+'</b>':'')+scopeLine(w)+'<p>'+escapeHtml(w.desc)+'</p>'+(draft?hist:'<div class="date">'+dates(w)+'</div>')+(notes[k]?'<p class="q-src">Telegram · '+notes[k]+'</p>':'')+links+(k==='06'?' <a href="'+safe(urls[1])+'" target="_blank" rel="noopener noreferrer">Первая версия ↗</a>':'')+'</div><div class="q-media q-'+k+'">'+(expanded&&k==='v'?videoMarkup():'')+(expanded&&k==='bg'?'<h3>Два рендера из Blender</h3>':'')+gallery(w,i)+(caption[k]?'<small>'+caption[k]+'</small>':'')+(expanded&&k==='bg'&&frames.views?'<h3>«Новогодняя» на сцене</h3>'+sheetGrid('views',['30 ноября','1 декабря'],[1,4]):'')+'</div></article>'
+  return '<article class="q-card '+(draft?'pending':'')+cls+'"><div class="q-text"><div class="q-head"><small>'+escapeHtml(w.project)+'</small>'+pricing+'</div><h2>'+escapeHtml(w.name)+'</h2>'+(draft?'<b class="flag">'+intro[k]+'</b>':'')+scopeLine(w)+'<p>'+escapeHtml(w.desc)+'</p>'+(draft?hist:'<div class="date">'+dates(w)+'</div>')+(notes[k]?'<p class="q-src">'+(timelineFrames[k]?'':'Telegram · ')+notes[k]+'</p>':'')+links+' '+evidence+(k==='06'?' <a href="'+safe(urls[1])+'" target="_blank" rel="noopener noreferrer">Первая версия ↗</a>':'')+'</div><div class="q-media q-'+k+'">'+(expanded&&k==='v'?videoMarkup():expanded&&cutFiles[k]?cutPane(k):'')+(expanded&&k==='bg'?'<h3>Два рендера из Blender</h3>':'')+gallery(w,i)+(expanded?editStrip(k):'')+(caption[k]?'<small>'+caption[k]+'</small>':'')+(expanded&&k==='bg'&&frames.views?'<h3>«Новогодняя» на сцене</h3>'+sheetGrid('views',['30 ноября','1 декабря'],[1,4]):'')+'</div></article>'
  }
  const group=(title,keys)=>'<h3>'+title+'</h3>'+keys.map(card).join('');
  const sum=a=>a.reduce((s,n)=>s+n,0),main=sum(prices.slice(0,13)),extra=sum(prices.slice(13));
@@ -522,13 +624,20 @@ async function showQuote(){
   $('qFilm').onclick=()=>$('verticalExpo').scrollIntoView();
   $('proofPages').onclick=e=>{const b=e.target.closest('[data-sheet]');if(b)openSheet(Number(b.dataset.sheet))};
   if(frames.options&&frames.views)wireStage();
-  enableFilm();
+  enableFilm();enableFilm('12');enableFilm('13');proofs.attach();
   $('qstage').onclick=()=>$('stage').scrollIntoView();
   $('qminor').onclick=()=>$('smallwork').scrollIntoView();
  }
  status('');
 }
 if(quoteMode)layout.textContent+=`
+.minor-row{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:center;margin:15px 0!important;padding:20px!important;background:#fff;border-radius:12px;border:1px solid #dfe6dc!important}
+.minor-row p{margin:8px 0}.minor-row>div{min-width:0}.minor-row a,.sourceAnchor{font-size:14px;margin:6px 6px 5px 0}.sourceAnchor{background:#edf1ec;color:#1c4839;text-decoration:underline;text-underline-offset:3px}
+.file-note{display:flex;align-items:center;gap:12px;background:#edf3f1;padding:14px;border-radius:10px;font-size:14px;margin:10px 0;overflow-wrap:anywhere}.file-note>b{font-size:12px;padding:8px;border-radius:6px;background:#21483e;color:#fff}.file-note small{display:block;color:#486659}.mini-pics{grid-template-columns:1fr 1fr}.mini-pics figure:first-child:not(:only-child){grid-column:auto}.mini-pics figure{aspect-ratio:1.6}.mini-pics figure:only-child{aspect-ratio:2}
+.refDialog{width:min(980px,96vw);padding:clamp(16px,3vw,32px);max-height:92dvh;overflow:auto}.refDialog header{position:sticky;top:0;background:#fff;padding:6px;z-index:5}.refDialog h2{margin:22px 0 10px}.refDialog .gallery{margin:12px 0}.refDialog .gallery figure{max-height:55vh}.refDialog .gallery figure:only-child{aspect-ratio:2;width:100%}.refDialog .gallery figure img{object-fit:contain}.refDialog .gallery:has(figure:nth-child(6)) figure:first-child{grid-column:auto}.refDialog .q-v figure{aspect-ratio:9/16}.refDialog small{overflow-wrap:anywhere}
+.edits{padding:10px 0}.edits>div{display:flex;gap:1px;margin:6px 0;height:24px}.edits i{background:#1b5649}.edits i:nth-child(3n){background:#d59c52}.edits i:nth-child(3n+1){background:#82ab9b}
+@media(max-width:780px){.minor-row{grid-template-columns:1fr;gap:6px;padding:14px!important}.refDialog .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .order-quote,.order-story blockquote{margin:16px 0;padding:16px 20px;color:#214e3c;background:#e8f1eb;border-left:4px solid #347356;font-size:18px;font-weight:600;line-height:1.38;border-radius:0 12px 12px 0}.order-brief .order-quote{font-size:clamp(22px,3vw,34px);letter-spacing:-.03em}.order-quote small,.order-story blockquote small,.folio-page small{display:block;font-size:13px;font-weight:400;letter-spacing:0;margin-top:8px}.order-story{margin-top:22px;font-size:14px}.order-story>small{display:block}.order-story p{margin:12px 0}.focus-song{outline:2px solid #42785e}.bg-story{align-items:start}.bg-story .q-media{position:sticky;top:15px}.bg-story .q-media small{margin-bottom:20px}.bg-story .q-media h3{margin:0 0 10px}.order-brief,#proofPages,.bg-story,#verticalExpo{scroll-margin:20px}
 .folio-lead,.folio-pair,.folio-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;align-items:center}.folio-row{margin-top:35px;border-top:1px solid #c8d6ca;padding-top:20px}.folio-row h3,.folio-lead h3{margin:3px 0 15px}.folio-row small{justify-self:end;overflow-wrap:anywhere}.folio-page{display:block;text-align:left;background:white;width:100%;padding:7px;box-shadow:0 2px 8px #18332619;cursor:zoom-in;min-width:0}.folio-page img{display:block;width:100%;height:auto}.folio-page span{display:block;padding:10px}.folio-note{padding:18px;background:#e8f1eb;border-radius:12px;margin:18px 0}.folio-note p{margin:6px 0 0}.folio-view{width:96vw;height:95dvh;max-width:1550px;padding:12px;color:white;background:#10221f;overflow:hidden}.folio-view[open]{display:flex;flex-direction:column}.folio-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 0 10px}.folio-tools span{flex:1;font-size:14px}.folio-tools button{color:#10221f;padding:8px 11px}.folio-scroll{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain}.folio-scroll img{display:block;margin:auto;object-fit:contain;cursor:zoom-in;width:100%;height:100%}.folio-scroll.large img{height:auto;width:max(100%,1300px);max-width:none;cursor:zoom-out}
 .specs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}.specs span{font-size:13px;color:#485e54}.specs b{display:block;color:#154734;font-size:clamp(17px,2vw,24px)}
@@ -536,7 +645,7 @@ if(quoteMode)layout.textContent+=`
 .stage-space{position:relative;container-type:inline-size;aspect-ratio:2.55;touch-action:pan-y;cursor:grab;overflow:hidden;user-select:none;background:radial-gradient(ellipse at 50% 70%,#273743,#080e14 74%);margin:14px 0;border-radius:10px}.stage-space:active{cursor:grabbing}
 #deck{position:absolute;inset:0;transform-style:preserve-3d}.stage-space:before{content:'';position:absolute;bottom:0;left:0;right:0;height:18%;background:linear-gradient(180deg,transparent,#0b1318)}
 .wall{position:absolute;height:24.3cqw;top:calc(50% - 12.15cqw);overflow:hidden;background:#0d1012;outline:1px solid #0a1116;box-shadow:0 10px 25px #0007}.cloth{position:absolute;top:0;bottom:0;background-size:cover;background-position:center}
-.shot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.shot-grid figure,.shot-grid figure:first-child{display:block;grid-column:auto;aspect-ratio:auto;background:#111b20;color:white}.shot-grid figure img{display:block;aspect-ratio:2.28;object-fit:contain;background:#080e13;height:auto}.shot-grid figcaption{padding:9px 5px;font-size:13px}.stage-pair h3{margin:20px 0 4px;font-size:17px}.stage-credit{font-size:14px;color:#4e6058;margin:14px 0 0}.vbox{max-width:335px;position:relative;margin:0 auto 10px;background:#0b1014;border-radius:13px;overflow:hidden}.vbox video{display:block;width:100%;aspect-ratio:9/16;background:#090e13}.vbox button{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;font-weight:650;background:#fff;color:#123629;box-shadow:0 1px 18px #0006}.q-card .vDisk{display:block;text-align:center;margin:10px 0;font-weight:600}.q-v .gallery{margin-top:10px}
+.shot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.shot-grid figure,.shot-grid figure:first-child{display:block;grid-column:auto;aspect-ratio:auto;background:#111b20;color:white}.shot-grid figure img{display:block;aspect-ratio:2.28;object-fit:contain;background:#080e13;height:auto}.shot-grid figcaption{padding:9px 5px;font-size:13px}.stage-pair h3{margin:20px 0 4px;font-size:17px}.stage-credit{font-size:14px;color:#4e6058;margin:14px 0 0}.vbox{max-width:335px;position:relative;margin:0 auto 10px;background:#0b1014;border-radius:13px;overflow:hidden}.vbox.cut-player{max-width:none;width:100%}.vbox.cut-player video{aspect-ratio:16/9}.vbox video{display:block;width:100%;aspect-ratio:9/16;background:#090e13}.vbox button{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;font-weight:650;background:#fff;color:#123629;box-shadow:0 1px 18px #0006}.q-card .vDisk{display:block;text-align:center;margin:10px 0;font-weight:600}.q-v .gallery{margin-top:10px}
 @media(max-width:780px){.bg-story .q-media{position:static}.folio-lead,.folio-row,.folio-pair{grid-template-columns:1fr;gap:12px}.folio-row small{justify-self:start}.folio-tools span{order:5;flex-basis:100%}.folio-tools button{font-size:13px}.folio-row h3{margin:0}.specs{grid-template-columns:1fr 1fr}.shot-grid{grid-template-columns:1fr}.theatre{padding:14px}.theatre button{font-size:12px;padding:8px}.stage-space{aspect-ratio:2.05}.stage-ui{gap:12px}.stage-ui input{width:130px}.q-intro>div{display:flex;flex-wrap:wrap;gap:5px}}
 @media print{.theatre button,.stage-ui,.order-story button,#focusWork,.vbox button{display:none}.bg-story .q-media{position:static}.study,.folio-pair,.shot-grid{break-inside:avoid}.folio-page{box-shadow:none}}
 .bg-story .shot-grid{grid-template-columns:1fr 1fr}
