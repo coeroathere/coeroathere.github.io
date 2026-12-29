@@ -178,7 +178,7 @@ async function december(){
  w.original=w.desc;w.name=name;w.desc=details[w.id]||w.desc;w.pic=pics[w.id]||w.pic;
  }
  groupPromo();pristine=structuredClone(state.works);
- if(sharing){receive();return}
+ if(sharing){if(quoteMode)await showQuote();else receive();return}
  if(old){state=old;groupPromo();for(let w of state.works){
  const x=pristine.find(z=>z.id===w.id);if(!x)continue;
  if(titles[w.id]?.includes(w.name)||["Программа для зала · 16 мин 35 с","Сюжетный монтаж фильма · 10 мин 06 с","Монтаж для показа в зале"].includes(w.name))w.name=x.name;
@@ -239,4 +239,91 @@ if(state.works.length)local();else status('Не удалось загрузит�
  render()
 }
 const titles={"dec-01": ["Монтаж для зала", "Монтаж для показа в зале · 19 минут"], "dec-02": ["Сокращённый монтаж", "Сокращённый монтаж · около 10 минут"], "dec-03": ["Шутка", "«Шутка» — два варианта для центрального экрана и графика для кулис"], "dec-04": ["Снег-снежок", "«Снег-снежок» — зацикленный фон для сцены · 12 секунд"], "dec-05": ["Анимационные баннеры", "Три анимационных баннера для ситиборда и ситиформата"], "dec-06": ["Вертикальная версия проморолика", "Вертикальная адаптация проморолика для ЭКСПО"], "dec-07": ["Правка длительности финального титра", "Увеличение длительности финального титра проморолика"], "dec-08": ["Графика экранов", "Анимация афиши для экранов зала, слайдера и ленты"], "dec-09": ["Типографика", "Титр «В кино в 2027» и два варианта для круглого экрана"], "dec-10": ["Звуковая секвенция", "Монтаж музыкальной подборки для показа"], "dec-11": ["Статичные заставки", "Статичные афиши в двух ориентациях и заставка к фильму"], "dec-12": ["Расширенный монтаж", "Монтаж · 28 мин 34 с"], "dec-13": ["Короткий монтаж", "Монтаж без сериального контента · 13 мин 15 с"], "dec-14": ["Радиоролик", "Сведение и правки радиоролика VB"], "dec-15": ["Прототип сайта", "Интерактивный прототип сайта «Консьерж»"]};
+const quoteMode=sharing&&location.hash.startsWith('#report=Q1.');
+async function showQuote(){
+ const [prices,before,refs,urls]=JSON.parse(dec.decode(unb(location.hash.split('.')[1].replaceAll('-','+').replaceAll('_','/'))));
+ const check=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isSafeInteger(x)&&x>=0&&x<1e10);
+ if(!check(prices,15)||!check(before,13)||!check(refs,26)||!Array.isArray(urls)||urls.length!==2||!urls.every(u=>/^https:\/\/disk\.yandex\.ru\/[di]\/[a-zA-Z0-9_-]+$/.test(u)))throw Error();
+ const media=await fetch('frames-drafts.json').then(r=>r.json());
+ for(const key of ['dec-v','dec-bg'])if(!media[key]?.length||!media[key].every(p=>image(p)))throw Error();
+ Object.assign(frames,media);
+ const ids=['01','02','03','04','05','06','08','09','10','11','12','13','14','bg','v'];
+ const custom={
+ '01':{name:'Программа для показа «Капитаны будущего» · 16:35',volume:'1 ролик · 1 клип, 1 тизер и 4 дудл-лекции · 2 экспорта'},
+ '02':{name:'Сюжетный монтаж мультфильма до 10:06'},
+ '03':{project:'Наш Новый год · Первый канал',name:'«Шутка» · графика для сцены',desc:'Подготовил два варианта для центра сцены — с морозным узором и со столом. Для обоих сделал общий фон кулис. Появление названия песни синхронизировал с припевом.',startDay:'2026-12-06'},
+ '04':{project:'Наш Новый год · Первый канал',name:'«Снег-снежок» · 3D-анимация для сцены',desc:'Собрал композицию с центральной снежинкой, бликами и падающим снегом. Настроил движение и бесшовный цикл для широкого экрана 4992 × 1152.'},
+ '06':{name:'«Консьерж» · горизонтальный проморолик для ЭКСПО',volume:'1 ролик · 16:9 · 3840 × 2160 · финал 1:05',desc:'Доработал видеоматериал ВДНХ, оформил титры и переходы, собрал финальную заставку с QR-кодом. По просьбе продлил показ последнего титра. Обе отправки входят в одну позицию.',startDay:'2026-11-25',endDay:'2026-12-02',start:'',end:'2026-12-02T12:21',url:urls[0]},
+ '08':{volume:'1 анимированная афиша · 9 экранных версий',desc:'Адаптировал анимацию для трёх горизонтальных и трёх вертикальных экранов, слайдера 2816 × 576, ленты 2560 × 128 и дополнительного экрана. В общей папке доступны 8 версий афиши.'},
+ '12':{name:'Расширенная программа «Капитаны будущего» · 28:34'},
+ '13':{name:'«Капитаны будущего» без сериальных эпизодов · 13:15'},
+ 'bg':{project:'Наш Новый год · Первый канал',name:'«Новогодняя» · оформление сцены',volume:'1 дополнительный фон · 2 рабочих варианта',desc:'Собрал в Blender сцену с еловыми ветками, шарами и светящимися гирляндами. Проработал два рисунка движения огней и проверил стык анимации. Предлагаю обсудить оплату уже сделанной части после изменения объёма задания.'},
+ 'v':{name:'«Консьерж» · вертикальная версия для ЭКСПО',volume:'1 отдельный монтаж · 9:16 · 1080 × 1920 · 59,8 с',desc:'Заново скомпоновал планы под вертикальный экран, скорректировал кадрирование, разместил титры и логотип. Собрал вступление, переход к финальной карточке с QR-кодом и музыкальную дорожку. Прошу отдельно решить, нужна ли эта версия и можно ли включить её в расчёт.'}
+ };
+ const source=(i,label)=>label+' · №'+refs[i];
+ const notes={
+ '01':source(13,'24.12 · состав программы')+' → '+source(14,'25.12 · ссылка на монтаж'),
+ '02':source(15,'18.12 · отправлена ссылка на короткую версию'),
+ '03':source(16,'06.12 · запрос оформления')+' → '+source(17,'09.12 · два варианта центра')+' → '+source(18,'файлы'),
+ '04':source(19,'03.12 · уточнение формы снежинки')+' → '+source(20,'04.12 · отправлен ролик'),
+ '05':source(21,'07.12 · требования к двум форматам наружной рекламы'),
+ '06':source(7,'25.11 · цвет и титры')+' → '+source(9,'01.12 · первая отправка')+' → '+source(11,'02.12, 12:24 · получение новой версии подтверждено'),
+ '08':source(22,'23.12 · сначала статика, затем зацикленная анимация'),
+ '09':source(23,'24.12 · запрос финальной версии для круглого экрана'),
+ '10':source(24,'24.12 · порядок треков для показа'),
+ '11':source(25,'25.12 · запрос заставки перед началом фильма')
+ };
+ const trail={
+ bg:[
+ ['23.11 · 17:27','В исходном списке номеров есть «Новогодняя» Сержа и Александры Савельевой.',[0]],
+ ['26.11 · 13:41–13:58','Менеджер прислала техническое задание и отдельно упомянула эту песню.',[1,2]],
+ ['02.12 · 17:36','По дополнительным фонам ещё не было окончательного решения.',[3]],
+ ['05.12 · 16:30','Я сообщил, что работаю над вторым фоном, и назвал «Новогоднюю».',[4,5]],
+ ['05.12 · 16:31','Менеджер уточнила, что за мной остаётся один фон. Отдельная сдача «Новогодней» не подтверждена.',[6]]
+ ],
+ v:[
+ ['25.11 · 14:30–14:35','Обсуждались доработка ролика ВДНХ, титры и показ в ЭКСПО. Отдельного указания на формат 9:16 в этих сообщениях нет.',[7,8]],
+ ['01–02.12 · передача 16:9','Сначала отправил горизонтальный ролик, затем версию с более длинным финальным титром. Подтверждение получения относится к ней.',[9,10,11]],
+ ['02.12 · 22:24','В переписке с руководителем сообщил, что подготовил и вертикальную версию. В доступной переписке отдельного заказа, передачи файла и приёмки 9:16 не нашёл.',[12]]
+ ]};
+ const intro={bg:'Была в исходном задании · объём изменился',v:'Отдельный заказ не подтверждён'};
+ const caption={bg:'Рабочие рендеры от 5 декабря · два варианта одной сцены',v:'Кадры из монтажа от 2 декабря · 00:03, 00:10, 00:19, 00:32, 00:45, 00:57'};
+ const rows=ids.map((k,i)=>({...pristine.find(w=>w.id==='dec-'+k),...custom[k],id:'dec-'+k,on:true,price:prices[i]}));
+ state.works=rows;state.materials=[];state.coverage=[];preview=true;
+ const label=(title,value)=>'<div class="q-line"><span>'+title+'</span><b>'+money(value)+'</b></div>';
+ function card(k){
+  const i=ids.indexOf(k),w=rows[i],draft=i>=13;
+  const hist=draft?'<div class="history"><b>Как возникла работа</b>'+trail[k].map(([time,msg,idx])=>'<div><b>'+time+'</b><br>'+msg+' <small>'+idx.map(n=>'№'+refs[n]).join(' · ')+'</small></div>').join('')+'</div>':'';
+  const pricing='<div class="q-price"><strong>'+money(w.price)+'</strong>'+(draft?'<small>К обсуждению</small>':before[i]!==w.price?'<small>Ранее '+money(before[i])+'</small>':'')+'</div>';
+  const links=safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">'+(k==='06'?'Финальная версия 4К':k==='08'?'Папка с графикой':'Открыть на Яндекс Диске')+' ↗</a>':'';
+  return '<article class="q-card '+(draft?'pending':'')+'"><div class="q-text"><div class="q-head"><small>'+escapeHtml(w.project)+'</small>'+pricing+'</div><h2>'+escapeHtml(w.name)+'</h2>'+(draft?'<b class="flag">'+intro[k]+'</b>':'')+scopeLine(w)+'<p>'+escapeHtml(w.desc)+'</p>'+(draft?hist:'<div class="date">'+dates(w)+'</div>')+(notes[k]?'<p class="q-src">Telegram · '+notes[k]+'</p>':'')+links+(k==='06'?' <a href="'+safe(urls[1])+'" target="_blank" rel="noopener noreferrer">Первая версия ↗</a>':'')+'</div><div class="q-media q-'+k+'">'+gallery(w,i)+(caption[k]?'<small>'+caption[k]+'</small>':'')+'</div></article>'
+ }
+ const group=(title,keys)=>'<h3>'+title+'</h3>'+keys.map(card).join('');
+ const sum=a=>a.reduce((s,n)=>s+n,0),main=sum(prices.slice(0,13)),extra=sum(prices.slice(13));
+ $('heading').textContent='Работы за декабрь';
+ $('periodLabel').textContent='Декабрь 2026  /  Пересмотр стоимости';
+ $('mode').textContent='На согласование';
+ document.title='Декабрь 2026 · Работы и стоимость';
+ $('controls').hidden=$('inbox').hidden=$('setup').hidden=true;
+ $('cards').innerHTML='<div class="q-intro"><p>13 переданных работ и 2 подготовленные работы без сдачи. Изменённые цены показаны рядом с прежними. Кадры можно увеличить.</p><div><button id="qjump">Несданные работы ↓</button> <button id="qsum">К расчёту ↓</button></div></div>'+
+ group('Капитаны будущего · 4 монтажа',['01','02','12','13'])+
+ group('Капитаны будущего · графика и звук',['08','09','11','10'])+
+ group('Наш Новый год · оформление двух номеров',['04','03'])+
+ group('Консьерж · наружная реклама и ЭКСПО',['05','06'])+
+ group('Радиореклама',['14'])+
+ '<section id="drafts"><small>ОТДЕЛЬНОЕ РЕШЕНИЕ</small><h2>Подготовлено, но не сдано</h2><p>Обе работы показаны для оценки объёма. Их стоимость не входит в сумму за переданные работы. Под кадрами и в хронологии указаны материалы проекта и номера сообщений Telegram.</p></section>'+card('bg')+card('v');
+ bottomTotal.innerHTML='<div class="q-total"><h2>Расчёт на согласование</h2>'+label('Первоначальная оценка',sum(before))+label('Изменение стоимости тех же 13 позиций',main-sum(before))+label('Итого за 13 переданных работ',main)+'<hr>'+label('Дополнительный фон и вертикальный ролик',extra)+label('Итого, если согласованы обе работы',main+extra)+'<p>Предложение по стоимости. Оплата двух несданных работ требует отдельного согласования.</p></div>';
+ $('qjump').onclick=()=>$('drafts').scrollIntoView();$('qsum').onclick=()=>bottomTotal.scrollIntoView({block:'end'});
+ status('');
+}
+if(quoteMode)layout.textContent+=`
+.q-intro,.q-head,.q-line{display:flex;align-items:center;justify-content:space-between;gap:14px}.q-intro{flex-wrap:wrap;border-top:1px solid #ccd3cb;padding-top:16px}.q-intro p{max-width:620px;margin:0;color:#45574f}.q-intro button{color:#fafff7;background:#1a493b;margin:3px 0}.q-intro button+button{background:#dce7dc;color:#1b483a}
+h3{margin:40px 0 14px;font-size:clamp(20px,3vw,26px);letter-spacing:-.7px}.q-card{grid-template-columns:46% minmax(0,1fr);gap:clamp(16px,3vw,38px);padding:clamp(15px,2.1vw,28px);margin:14px 0;border-radius:20px;break-inside:avoid}
+.q-media{grid-column:1;grid-row:1}.q-text{grid-column:2;min-width:0}.q-card h2,#drafts h2{font-size:clamp(22px,2.1vw,29px);line-height:1.13;letter-spacing:-.75px;margin:14px 0}
+.q-head{align-items:flex-start}.q-price{text-align:right;white-space:nowrap;line-height:1.2;font-variant-numeric:tabular-nums}.q-price strong{display:block;color:#154837;font-size:22px}.q-price small{display:block;margin-top:3px}.q-card small,.date,.q-src{color:#53655c;font-size:13px}.q-head>small{font-weight:600}.q-src{margin-top:10px;border-top:1px solid #e6ebe6;padding:10px 0 0}.q-card a{font-size:14px;margin:6px 0}.q-media small{display:block;margin-top:8px}.q-media .gallery{gap:7px}.q-media .gallery:has(figure:nth-child(3):last-child){grid-template-columns:1fr 1fr}.q-media .gallery:has(figure:nth-child(5):last-child){grid-template-columns:repeat(4,1fr)}.q-media .gallery:has(figure:nth-child(6):last-child) figure:first-child{grid-column:auto}
+#drafts{background:#f6e5c7;color:#553b12;padding:25px;border-radius:18px;margin-top:44px;scroll-margin-top:12px}#drafts small,.flag,.pending .q-price strong{color:#854506}#drafts p{max-width:780px;margin:0}.pending .scope{background:#fff5e3!important;color:#684210!important;border-color:#ad731b!important}.q-v figure{aspect-ratio:9/16}.q-bg .gallery{grid-template-columns:1fr}.q-bg figure{aspect-ratio:13/3}.history{font-size:14px;margin-top:18px}.history>div{border-left:2px solid #d5b882;padding-left:14px;margin:10px 0}
+.q-total{background:#133d34;color:#fff;padding:clamp(18px,4vw,48px);border-radius:20px;margin-top:26px;font-variant-numeric:tabular-nums}.q-total h2{margin:0 0 22px}.q-line{margin:10px 0;color:#dcebe1}.q-line b{white-space:nowrap}.q-line:nth-of-type(3),.q-line:last-of-type{font-size:clamp(18px,2.4vw,27px);color:white;line-height:1.2;font-weight:600;margin:18px 0}.q-total hr{border:0;border-top:1px solid #54766b;margin:25px 0}.q-total p{font-size:13px;color:#c2dace;margin:20px 0 0}
+@media(max-width:780px){.q-card{grid-template-columns:minmax(0,1fr)}.q-text,.q-media{grid-column:1;grid-row:auto}.q-line{flex-wrap:wrap;gap:4px}.q-line b{margin-left:auto}.hero{padding:24px 0}.q-head>small{max-width:56%}.q-intro button{font-size:14px}}@media print{.q-intro button{display:none}.q-total{print-color-adjust:exact;break-inside:avoid}}
+`;
+
 initApp().then(()=>{if(location.hash==='#itogo')bottomTotal.scrollIntoView({block:'end'})});
