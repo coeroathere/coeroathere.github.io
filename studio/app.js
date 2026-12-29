@@ -282,7 +282,7 @@ const shortFiles=[
 const teaserURL='https://disk.yandex.ru/i/3JAaux996LII2g';
 function sourceAnchor(k,label){
  const u=new URL(location.origin+location.pathname);
- u.searchParams.set('v','scene2912');u.searchParams.set('read','1');u.searchParams.set('proof',k);u.hash=location.hash;
+ u.searchParams.set('v',new URLSearchParams(location.search).get('v')||'radio2912');u.searchParams.set('read','1');u.searchParams.set('proof',k);u.hash=location.hash;
  return '<a class="sourceAnchor" href="'+escapeHtml(u.href)+'" data-show="'+k+'">'+escapeHtml(label)+' ↗</a>';
 }
 function registerEvidence(){
@@ -539,6 +539,29 @@ function jobEvidence(r){
  return {stage:lead+pages,story};
 }
 
+// Q2. The URL fragment is the shared read capability. It never goes to the server.
+const bookIds=['01','02','03','04','05','06','08','09','10','11','12','13','14','bg','v'];
+const bookValid=a=>Array.isArray(a)&&a.length===bookIds.length&&a.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=99999999);
+const bookText=new TextEncoder();
+const bookContext=bookText.encode('studio/2026-12/v1/'+bookIds.join(','));
+async function priceKey(fragment){
+ const material=await crypto.subtle.digest('SHA-256',bookText.encode('studio/prices/v1/'+fragment));
+ return crypto.subtle.importKey('raw',material,'AES-GCM',false,['encrypt','decrypt']);
+}
+async function unpackPrices(packet,fragment){
+ if(packet?.v!==1||typeof packet.iv!=='string'||packet.iv.length!==16||typeof packet.data!=='string'||packet.data.length>2048)throw Error('Формат');
+ const unpack=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack(packet.iv),additionalData:bookContext},await priceKey(fragment),unpack(packet.data));
+ const values=JSON.parse(new TextDecoder().decode(bytes));
+ if(!bookValid(values))throw Error('Суммы');
+ return values;
+}
+async function readPrices(root,fragment){
+ const r=await fetch(root+'price-book.json?t='+Math.floor(Date.now()/30000),{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});
+ if(!r.ok)throw Error('Нет соединения');
+ return unpackPrices(await r.json(),fragment);
+}
+
 const expanded=location.hash.startsWith('#report=Q2.');
 const quoteMode=sharing&&(expanded||location.hash.startsWith('#report=Q1.'));
 function extendedData(){
@@ -568,7 +591,7 @@ async function showQuote(){
    }catch{}
   }));
  }
- const ids=['01','02','03','04','05','06','08','09','10','11','12','13','14','bg','v'];
+ const ids=bookIds;
  const custom={
  '01':{name:'Программа для показа «Капитаны будущего» · 16:35',volume:'1 ролик · 1 клип, 1 тизер и 4 дудл-лекции · 2 экспорта'},
  '02':{name:'Сюжетный монтаж мультфильма до 10:06'},
@@ -668,10 +691,11 @@ async function showQuote(){
  const rows=ids.map((k,i)=>({...pristine.find(w=>w.id==='dec-'+k),...custom[k],id:'dec-'+k,on:true,price:prices[i]}));
  state.works=rows;state.materials=[];state.coverage=[];preview=true;
  const label=(title,value)=>'<div class="q-line"><span>'+title+'</span><b>'+money(value)+'</b></div>';
+ const priceLabel=(i,amount)=>'<strong>'+money(amount)+'</strong>'+(i>=13?'<small>К обсуждению</small>':before[i]!==amount?'<small>Ранее '+money(before[i])+'</small>':'');
  function card(k){
   const i=ids.indexOf(k),w=rows[i],draft=i>=13;
   const hist=expanded&&k==='bg'?enhanced.story:draft?'<div class="history"><b>Как возникла работа</b>'+trail[k].map(([time,msg,idx])=>'<div><b>'+time+'</b><br>'+msg+' <small>'+idx.map(n=>'№'+refs[n]).join(' · ')+'</small></div>').join('')+'</div>':'';
-  const pricing='<div class="q-price"><strong>'+money(w.price)+'</strong>'+(draft?'<small>К обсуждению</small>':before[i]!==w.price?'<small>Ранее '+money(before[i])+'</small>':'')+'</div>';
+  const pricing='<div class="q-price" id="price-'+k+'">'+priceLabel(i,w.price)+'</div>';
   const links=safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">'+(k==='06'?'Финальная версия 4К':k==='08'?'Папка с графикой':k==='14'?'Слушать на Яндекс Диске':cutFiles[k]?'Папка с двумя монтажами':'Открыть на Яндекс Диске')+' ↗</a>':'';
   let evidence='';
   if(expanded){
@@ -688,7 +712,7 @@ async function showQuote(){
   return '<article class="q-card '+(draft?'pending':'')+cls+'"><div class="q-text"><div class="q-head"><small>'+escapeHtml(w.project)+'</small>'+pricing+'</div><h2>'+escapeHtml(w.name)+'</h2>'+(draft?'<b class="flag">'+intro[k]+'</b>':'')+scopeLine(w)+'<p>'+escapeHtml(w.desc)+'</p>'+(draft?hist:'<div class="date">'+dates(w)+'</div>')+(notes[k]?'<p class="q-src">'+(timelineFrames[k]?'':'Telegram · ')+notes[k]+'</p>':'')+links+' '+evidence+(k==='06'?' <a href="'+safe(urls[1])+'" target="_blank" rel="noopener noreferrer">Первая версия ↗</a>':'')+'</div><div class="q-media q-'+k+'">'+(expanded&&k==='v'?videoMarkup():expanded&&cutFiles[k]?cutPane(k):expanded?streamBox(k):'')+(expanded&&k==='bg'?'<h3>Два рендера из Blender</h3>':'')+gallery(w,i)+stills+(expanded?editStrip(k):'')+(caption[k]?'<small>'+caption[k]+'</small>':'')+(expanded&&k==='bg'&&frames.views?'<h3>«Новогодняя» на сцене</h3>'+sheetGrid('views',['30 ноября','1 декабря'],[1,4]):'')+'</div></article>'
  }
  const group=(title,keys)=>'<h3>'+title+'</h3>'+keys.map(card).join('');
- const sum=a=>a.reduce((s,n)=>s+n,0),main=sum(prices.slice(0,13)),extra=sum(prices.slice(13));
+ const sum=a=>a.reduce((s,n)=>s+n,0);
  $('heading').textContent='Работы за декабрь';
  $('periodLabel').textContent='Декабрь 2026  /  Пересмотр стоимости';
  $('mode').textContent='На согласование';
@@ -701,7 +725,34 @@ async function showQuote(){
  group('Консьерж · наружная реклама и ЭКСПО',['05','06'])+
  group('Радиореклама',['14'])+(expanded?enhanced.minor+enhanced.stage+(frames.options&&frames.views?stageShowcase():'')+enhanced.concept+otherSketches():'')+
  '<section id="drafts"><small>ОТДЕЛЬНОЕ РЕШЕНИЕ</small><h2>Подготовлено, но не сдано</h2><p>В расчёте эти две работы выделены отдельно. В карточках приведена история каждой версии до составления отчёта.</p></section>'+card('bg')+(expanded&&frames.studies?treeStudies():'')+card('v');
- bottomTotal.innerHTML='<div class="q-total"><h2>Расчёт на согласование</h2>'+label('Первоначальная оценка',sum(before))+label('Изменение стоимости тех же 13 позиций',main-sum(before))+label('Итого за 13 переданных работ',main)+'<hr>'+label('Дополнительный фон и вертикальный ролик',extra)+label('Итого, если согласованы обе работы',main+extra)+'<p>Оценка двух несданных работ указана отдельно. Их оплата пока не согласована.</p>'+(expanded?'<p>Концепция «Снегурочки» и 11 поручений из обзора за октябрь — декабрь не добавлены к сумме.</p>':'')+'</div>';
+ function renderTotal(){
+  const main=sum(prices.slice(0,13)),extra=sum(prices.slice(13));
+  bottomTotal.innerHTML='<div class="q-total"><h2>Расчёт на согласование</h2>'+label('Первоначальная оценка',sum(before))+label('Изменение стоимости тех же 13 позиций',main-sum(before))+label('Итого за 13 переданных работ',main)+'<hr>'+label('Дополнительный фон и вертикальный ролик',extra)+label('Итого, если согласованы обе работы',main+extra)+'<p>Оценка двух несданных работ указана отдельно. Их оплата пока не согласована.</p>'+(expanded?'<small id="priceNotice" role="status"></small><p>Концепция «Снегурочки» и 11 поручений из обзора за октябрь — декабрь не добавлены к сумме.</p>':'')+'</div>';
+ }
+ renderTotal();
+ if(expanded){
+  let pending=false;
+  async function refreshPrices(){
+   if(pending||document.hidden)return;
+   pending=true;
+   try{
+    const next=await readPrices('',location.hash);
+    if(next.some((amount,i)=>prices[i]!==amount)){
+     next.forEach((amount,i)=>{
+      prices[i]=rows[i].price=amount;
+      $('price-'+ids[i]).innerHTML=priceLabel(i,amount);
+     });
+     renderTotal();
+    }
+    $('priceNotice').textContent='';
+   }catch{
+    $('priceNotice').textContent='Не удалось проверить обновления цен. Показаны последние доступные суммы.';
+   }finally{pending=false}
+  }
+  refreshPrices();
+  if(typeof setInterval==='function')setInterval(refreshPrices,30000);
+  document.addEventListener('visibilitychange',refreshPrices);
+ }
  $('qjump').onclick=()=>$('drafts').scrollIntoView();$('qsum').onclick=()=>bottomTotal.scrollIntoView({block:'end'});
  if(expanded){
   $('focusWork').onclick=$('qSecond').onclick=()=>$('secondWork').scrollIntoView();
