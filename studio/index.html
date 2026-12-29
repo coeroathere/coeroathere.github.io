@@ -7,4 +7,59 @@
 <main id="cards"></main><details id="inbox" hidden><summary>Материалы из Telegram</summary><input id="search" placeholder="Поиск по задаче, дате или чату"><div id="materialList"></div></details>
 <dialog id="dialog"><form id="form"><h2>Работа</h2><label>Проект<input required id="project"></label><label>Название<input required id="name"></label><label>Описание<textarea id="desc"></textarea></label><div class="dates"><label>Начало<input type="datetime-local" id="start"></label><label>Сдача<input type="datetime-local" id="end"></label></div><label>Ссылка на материал<input type="url" id="url"></label><label>Превью, если нужно заменить<input type="file" id="image" accept="image/*,video/*"></label><label>Цена, ₽<input type="number" min="0" step="1" id="price"></label><label><input id="included" type="checkbox"> Включить в отчёт</label><div class="actions"><button type="button" id="cancel">Отмена</button><button class="primary">Готово</button></div></form></dialog>
 <dialog id="sync"><form id="syncForm"><h2>Синхронизация GitHub</h2><label>Токен GitHub (Contents: Read and write)<input type="password" id="token" autocomplete="off"></label><label>Твой пароль проекта<input type="password" id="ownerPass" minlength="12" required></label><label id="shareLabel">Пароль для Натальи<input type="password" id="sharePass" minlength="12"></label><p>Оба пароля используются для шифрования. Токен действует только в текущей вкладке. Не вводи его на чужом сайте.</p><div class="actions"><button type="button" id="syncCancel">Отмена</button><button class="primary" id="syncAction">Сохранить</button></div></form></dialog>
-<input type="file" id="jsonFile" accept=".json,application/json" hidden><script src="app.js?v=96c5ce7b"></script></body></html>
+<input type="file" id="jsonFile" accept=".json,application/json" hidden><script src="app.js?v=96c5ce7b"></script><script>
+// Check the public build only. Report data stays in the URL fragment.
+(()=>{
+ const start=location.hash;
+ if(!start.startsWith('#report=Q2.'))return;
+ const build=document.querySelector('script[src^="app.js?v="]')?.getAttribute('src');
+ if(!build)return;
+ const key='studio-scroll-v1';
+ const cards=()=>Array.from(document.querySelectorAll('#cards>article,#cards>section,#cards>h3,.q-total'));
+ const label=el=>el.id||el.querySelector('h2')?.textContent||el.textContent.slice(0,60);
+ function restore(){
+  let pos;
+  try{pos=JSON.parse(sessionStorage.getItem(key));sessionStorage.removeItem(key)}catch{return}
+  if(!pos||Date.now()-pos.at>60000)return;
+  let stop=false;
+  for(const ev of ['pointerdown','wheel','touchstart','keydown'])addEventListener(ev,()=>stop=true,{once:true,passive:true});
+  const align=()=>{
+   if(stop||document.querySelector('dialog[open]'))return;
+   const node=cards().find(el=>label(el)===pos.name);
+   if(node)scrollBy(0,node.getBoundingClientRect().top-pos.top);
+  };
+  if(!cards().length){
+   const observer=new MutationObserver(()=>{if(cards().length){observer.disconnect();ready()}});
+   observer.observe(document.getElementById('cards'),{childList:true});
+   setTimeout(()=>observer.disconnect(),20000);
+  }else ready();
+  function ready(){for(const t of [50,400,1400,3000])setTimeout(align,t)}
+ }
+ restore();
+ let pending=false,next=0;
+ const busy=()=>document.hidden||document.fullscreenElement||document.pictureInPictureElement||document.querySelector('dialog[open],:focus:is(select,input,textarea)')||Array.from(document.querySelectorAll('video,audio')).some(m=>!m.paused&&!m.ended);
+ async function check(){
+  if(pending||Date.now()<next||busy())return;
+  pending=true;next=Date.now()+24000;
+  try{
+   const r=await fetch('./?studio-build='+Math.floor(Date.now()/30000),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+   if(!r.ok)return;
+   const src=(await r.text()).match(/<script src="(app\.js\?v=[0-9a-f]{7,40})"/)?.[1];
+   if(!src||src===build||busy())return;
+   const ok=await fetch(src,{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+   if(!ok.ok||!(await ok.text()).includes('function showQuote(')||busy())return;
+   try{
+    if(sessionStorage.getItem('studio-reload-target')===src)return;
+    sessionStorage.setItem('studio-reload-target',src);
+    const active=cards().find(el=>el.getBoundingClientRect().bottom>8);
+    if(active)sessionStorage.setItem(key,JSON.stringify({name:label(active),top:active.getBoundingClientRect().top,at:Date.now()}));
+   }catch{return}
+   location.reload();
+  }catch{}finally{pending=false}
+ }
+ addEventListener('hashchange',()=>{if(location.hash!==start)location.reload()});
+ document.addEventListener('visibilitychange',check);
+ setInterval(check,30000);
+ setTimeout(check,4500);
+})();
+</script></body></html>
