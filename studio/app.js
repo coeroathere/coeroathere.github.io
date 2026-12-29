@@ -282,7 +282,7 @@ const shortFiles=[
 const teaserURL='https://disk.yandex.ru/i/3JAaux996LII2g';
 function sourceAnchor(k,label){
  const u=new URL(location.origin+location.pathname);
- u.searchParams.set('v','studio2912');u.searchParams.set('read','1');u.searchParams.set('proof',k);u.hash=location.hash;
+ u.searchParams.set('v','radio2912');u.searchParams.set('read','1');u.searchParams.set('proof',k);u.hash=location.hash;
  return '<a class="sourceAnchor" href="'+escapeHtml(u.href)+'" data-show="'+k+'">'+escapeHtml(label)+' ↗</a>';
 }
 function registerEvidence(){
@@ -319,8 +319,10 @@ function registerEvidence(){
 
 const verticalPublic='https://disk.yandex.ru/i/Tn6ju4BfljdaQA';
 const cutFolder='https://disk.yandex.ru/d/QKifUr53B9Bdog';
-const cutFiles={'12':'kapitany_30min.mp4','13':'kapitany_15min.mp4'};
+const radioFolder='https://disk.yandex.ru/d/r45A3qau17TjbA';
+const cutFiles={'14':'VB radio_mixdown2.wav','12':'kapitany_30min.mp4','13':'kapitany_15min.mp4'};
 function cutPane(k){
+ if(k==='14')return '<div class="radio-player" id="radioSpot" style="scroll-margin-top:24px"><button type="button" class="primary" id="cutStart14">▶ Слушать радиоролик · 25 с</button><audio id="cutFilm14" controls hidden preload="none" style="width:100%" aria-label="Капитаны будущего · Детское радио · 25 секунд"></audio><p role="status" id="cutStatus14"></p></div>';
  const time=k==='12'?'28:34':'13:15';
  return '<div class="vbox cut-player"><video id="cutFilm'+k+'" preload="none" playsinline controls poster="'+frames['dec-'+k][0]+'" aria-label="Капитаны будущего · '+time+'"></video><button type="button" id="cutStart'+k+'">▶ Смотреть · '+time+'</button></div><p role="status" id="cutStatus'+k+'"></p>';
 }
@@ -330,8 +332,8 @@ function videoMarkup(){
 }
 function enableFilm(k){
  const film=$(k?'cutFilm'+k:'expoFilm'),play=$(k?'cutStart'+k:'vStart'),tell=$(k?'cutStatus'+k:'vStatus');
- const key=k?encodeURIComponent(cutFolder)+'&path='+encodeURIComponent('/'+cutFiles[k]):encodeURIComponent(verticalPublic);
- const retry=()=>{play.disabled=false;play.hidden=false;play.textContent='Повторить';tell.textContent='Плеер не загрузился. Видео можно открыть на Яндекс Диске по ссылке ниже.'};
+ const key=k?encodeURIComponent(k==='14'?radioFolder:cutFolder)+'&path='+encodeURIComponent('/'+cutFiles[k]):encodeURIComponent(verticalPublic);
+ const retry=()=>{play.disabled=false;play.hidden=false;play.textContent='Повторить';tell.textContent='Плеер не загрузился. Откройте файл по ссылке на Яндекс Диск в карточке.'};
  film.onerror=retry;
  film.onplaying=()=>{tell.textContent='';play.hidden=true};
  play.onclick=async()=>{
@@ -341,7 +343,7 @@ function enableFilm(k){
    const r=await fetch('https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key='+key,{cache:'no-store',credentials:'omit',signal:guard.signal});
    if(!r.ok)throw Error();
    const {href}=await r.json();if(!/^https:\/\//.test(href))throw Error();
-   film.src=href;play.hidden=true;tell.textContent='';film.load();
+   film.src=href;film.hidden=false;play.hidden=true;tell.textContent='';film.load();
    await film.play().catch(e=>{if(e.name==='NotAllowedError'){tell.textContent='Нажмите ▶ в плеере.'}else if(e.name!=='AbortError')retry()});
   }catch{retry()}finally{clearTimeout(timer);play.disabled=false}
  };
@@ -574,7 +576,7 @@ async function showQuote(){
    notes['08']+=' · Изменение задания по экрану 23.12 '+log(26)+' → '+log(27)+' → '+log(28)+'.';
    custom['09']={name:'«В кино в 2027» и два макета для круглого экрана',volume:'1 титр на прозрачном фоне · 2 статичных варианта для круга',desc:'Вывел отдельный PNG для наложения на видео. Для кругового экрана подготовил два варианта надписи, проверил читаемость по высоте 128 пикселей. Анимация ленты учтена в комплекте экранной графики.'};
    notes['09']+=' · 23.12 PNG '+log(29)+' · 24.12 второй макет '+log(30)+'.';
-   custom['14']={project:'Капитаны будущего · Детское радио',name:'Сведение проморолика для Детского радио',volume:'1 аудиоролик · 25 секунд · WAV',desc:'Собрал голос диктора и инструментальную фонограмму. Подогнал хронометраж под требования радио и убрал музыку на время дисклеймера. Все промежуточные миксы входят в одну работу.'};
+   custom['14']={url:radioFolder,project:'Капитаны будущего · Детское радио',name:'Сведение проморолика для Детского радио',volume:'1 аудиоролик · 25 секунд · WAV',desc:'Собрал голос диктора и инструментальную фонограмму. Подогнал хронометраж под требования радио и убрал музыку на время дисклеймера. Все промежуточные миксы входят в одну работу.'};
    notes['14']='07.12 · задача '+log(31)+' → финальный WAV '+log(32);
    notes['11']+=' → 4К PNG '+log(33)+' → получение подтверждено '+log(34);
    custom['11']={desc:'Подготовил статичные версии афиши для горизонтального и вертикального экранов. Для начала фильма по срочному запросу убрал упоминания киноканикул и 2027 года и передал отдельную заставку 3840 × 2160.'};
@@ -588,7 +590,7 @@ async function showQuote(){
   const i=ids.indexOf(k),w=rows[i],draft=i>=13;
   const hist=expanded&&k==='bg'?enhanced.story:draft?'<div class="history"><b>Как возникла работа</b>'+trail[k].map(([time,msg,idx])=>'<div><b>'+time+'</b><br>'+msg+' <small>'+idx.map(n=>'№'+refs[n]).join(' · ')+'</small></div>').join('')+'</div>':'';
   const pricing='<div class="q-price"><strong>'+money(w.price)+'</strong>'+(draft?'<small>К обсуждению</small>':before[i]!==w.price?'<small>Ранее '+money(before[i])+'</small>':'')+'</div>';
-  const links=safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">'+(k==='06'?'Финальная версия 4К':k==='08'?'Папка с графикой':cutFiles[k]?'Папка с двумя монтажами':'Открыть на Яндекс Диске')+' ↗</a>':'';
+  const links=safe(w.url)?'<a href="'+safe(w.url)+'" target="_blank" rel="noopener noreferrer">'+(k==='06'?'Финальная версия 4К':k==='08'?'Папка с графикой':k==='14'?'Слушать на Яндекс Диске':cutFiles[k]?'Папка с двумя монтажами':'Открыть на Яндекс Диске')+' ↗</a>':'';
   let evidence='';
   if(expanded){
    const source=notes[k]||(k==='v'?'Telegram · 02.12 · №'+refs[12]:'Telegram · №'+refs[26]+' · №'+refs[0]+' · №'+refs[6]);
@@ -609,7 +611,7 @@ async function showQuote(){
  $('mode').textContent='На согласование';
  document.title='Декабрь 2026 · Работы и стоимость';
  $('controls').hidden=$('inbox').hidden=$('setup').hidden=true;
- $('cards').innerHTML=(expanded?'<div class="q-intro"><p>13 работ в основном расчёте. Ниже — дополнительные поручения, история трёх сценических фонов и два несданных проекта с отдельной оценкой.</p><div><button id="qstage">Три фона и макеты ↓</button> <button id="qSecond">«Новогодняя» ↓</button> <button id="qFilm">ЭКСПО 9:16 ▶</button> <button id="qminor">10 поручений ↓</button> <button id="qjump">На согласование ↓</button> <button id="qsum">К расчёту ↓</button></div></div>':'<div class="q-intro"><p>13 переданных работ и 2 подготовленные работы без сдачи. Изменённые цены показаны рядом с прежними. Кадры можно увеличить.</p><div><button id="qjump">Несданные работы ↓</button> <button id="qsum">К расчёту ↓</button></div></div>')+
+ $('cards').innerHTML=(expanded?'<div class="q-intro"><p>13 работ в основном расчёте. Ниже — дополнительные поручения, история трёх сценических фонов и два несданных проекта с отдельной оценкой.</p><div><button id="qstage">Три новогодних фона и макеты ↓</button> <button id="qSecond">«Новогодняя» ↓</button> <button id="qFilm">Консьерж · ЭКСПО 9:16 ▶</button> <button id="qRadio">Детское радио ▶</button> <button id="qminor">10 поручений ↓</button> <button id="qjump">На согласование ↓</button> <button id="qsum">К расчёту ↓</button></div></div>':'<div class="q-intro"><p>13 переданных работ и 2 подготовленные работы без сдачи. Изменённые цены показаны рядом с прежними. Кадры можно увеличить.</p><div><button id="qjump">Несданные работы ↓</button> <button id="qsum">К расчёту ↓</button></div></div>')+
  group('Капитаны будущего · 4 монтажа',['01','02','12','13'])+
  group('Капитаны будущего · графика и звук',['08','09','11','10'])+
  group('Наш Новый год · оформление двух номеров',['04','03'])+(expanded&&frames.snow?snowProof():'')+
@@ -621,10 +623,11 @@ async function showQuote(){
  if(expanded){
   $('focusWork').onclick=$('qSecond').onclick=()=>$('secondWork').scrollIntoView();
   $('backProofs').onclick=()=>$('proofPages').scrollIntoView();
-  $('qFilm').onclick=()=>$('verticalExpo').scrollIntoView();
+  $('qFilm').onclick=()=>$('expoFilm').scrollIntoView({block:'center'});
+  $('qRadio').onclick=()=>$('radioSpot').scrollIntoView({block:'center'});
   $('proofPages').onclick=e=>{const b=e.target.closest('[data-sheet]');if(b)openSheet(Number(b.dataset.sheet))};
   if(frames.options&&frames.views)wireStage();
-  enableFilm();enableFilm('12');enableFilm('13');proofs.attach();
+  enableFilm();enableFilm('12');enableFilm('13');enableFilm('14');proofs.attach();
   $('qstage').onclick=()=>$('stage').scrollIntoView();
   $('qminor').onclick=()=>$('smallwork').scrollIntoView();
  }
