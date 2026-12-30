@@ -13,7 +13,7 @@
  try{
   const raw=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
   const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-  const response=await fetch('./'+(role==='details'?'view':role)+'.bin',{cache:'no-store'});
+  const response=await fetch('./'+(role==='details'?'view':role)+'.bin?revision=settlement-20261230',{cache:'no-store'});
   if(!response.ok)throw Error('HTTP '+response.status);
   const packet=new Uint8Array(await response.arrayBuffer());
   const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.slice(0,12)},k,packet.subarray(12));
