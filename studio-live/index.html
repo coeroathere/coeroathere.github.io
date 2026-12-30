@@ -1,0 +1,24 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Studio</title>
+<body style="font:17px system-ui;color:#16473e;background:#fafaf7;padding:8vw">
+<h1>Studio</h1><p id="status">Откройте полную ссылку на страницу Studio.</p>
+<script>
+(async()=>{
+ const [role,key]=location.hash.slice(1).split('.');
+ if(!['edit','view','details','report'].includes(role)||!/^[\w-]{43}$/.test(key))return;
+ const label=document.getElementById('status');
+ label.textContent='Загружаю страницу…';
+ try{
+  const raw=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+  const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const response=await fetch('./'+(role==='details'?'view':role)+'.bin',{cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const packet=new Uint8Array(await response.arrayBuffer());
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.slice(0,12)},k,packet.subarray(12));
+  const html=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  document.open();document.write(html);document.close();
+ }catch(e){label.textContent='Не удалось открыть страницу. Проверьте полноту ссылки и обновите вкладку. '+e.name}
+})();
+</script></body></html>
